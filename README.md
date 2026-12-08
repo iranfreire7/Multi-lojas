@@ -9,7 +9,9 @@ Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijouteria
 - [x] Encaminhamento do pedido para WhatsApp (número da loja será configurável na integração)
 - [ ] Persistência real e autenticação com Supabase
 - [ ] Painel do lojista e cadastro de produtos
-- [ ] Painel do revendedor
+- [x] Primeira versão do painel do revendedor (criar/listar/suspender/reativar lojas)
+- [x] Convite seguro de novos lojistas por função Supabase Edge Function
+- [ ] Vínculo assistido de contas de lojistas já existentes
 - [ ] Pedidos persistidos, Pix e QR Code
 - [ ] Testes automatizados e publicação
 
@@ -35,7 +37,22 @@ npm run build
 
 ## Supabase
 
-Crie um projeto Supabase e configure as variáveis copiando `.env.example` para `.env.local`. O SQL inicial de tabelas e políticas ficará em `supabase/schema.sql`. Nunca coloque a chave service_role no navegador; a aplicação cliente usa somente a chave anon/public com RLS habilitado.
+Crie um projeto Supabase e configure as variáveis copiando `.env.example` para `.env.local`. O SQL inicial de tabelas e políticas está em `supabase/schema.sql`; execute também `supabase/security_patch.sql`. Nunca coloque a chave service_role no navegador; a aplicação cliente usa somente a chave anon/public com RLS habilitado.
+
+## Convites de lojistas (Supabase)
+
+A função `supabase/functions/convidar-lojista/index.ts` envia convites usando a API administrativa do Supabase. A chave `service_role` é usada somente no ambiente seguro da Edge Function e nunca deve ser adicionada a `.env.local` do frontend.
+
+Para habilitar o convite:
+
+1. Execute `supabase/schema.sql` e depois `supabase/security_patch.sql` no SQL Editor do projeto Supabase.
+2. Implante a função: `supabase functions deploy convidar-lojista`.
+3. Configure o endereço de retorno do convite em `INVITE_REDIRECT_URL` (URL HTTPS da página de criação/recuperação de conta da aplicação). Opcionalmente, defina `APP_ORIGIN` com a origem HTTPS da aplicação para restringir CORS.
+4. Confirme em Authentication > URL Configuration que o endereço de retorno está permitido.
+5. Promova a conta proprietária para `revendedor` no SQL Editor, uma única vez, usando o UUID correto da conta: `update public.perfis set role = 'revendedor' where id = 'UUID_DA_CONTA';`.
+6. No painel `/revendedor`, crie a loja e informe o e-mail do lojista no campo da própria loja. O e-mail precisa ainda não ter uma conta no projeto; o vínculo de contas existentes será tratado separadamente.
+
+A função valida a sessão e o papel `revendedor` antes de convidar, prepara o perfil `lojista` e vincula o usuário à loja. Nunca compartilhe nem publique a chave `service_role`.
 
 ## Decisões do produto
 
