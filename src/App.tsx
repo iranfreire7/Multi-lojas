@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Admin from './Admin'
 import Reseller from './Reseller'
+import PublicStore from './PublicStore'
 import { Heart, Search, ShoppingBag, Menu, Plus, Minus, X, SlidersHorizontal, Sparkles } from 'lucide-react'
 
 type Product = { id: number; name: string; category: string; price: number; sizes?: string[]; badge?: string; emoji: string }
@@ -90,5 +91,6 @@ function Storefront() {
 
 export default function App() {
   if (window.location.pathname.startsWith('/revendedor')) return <Reseller />
+  if (window.location.pathname.startsWith('/loja/')) return <PublicStore />
   return window.location.pathname.startsWith('/admin') ? <Admin /> : <Storefront />
 }
