@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { LogOut, Plus, Pencil, Trash2, Eye, EyeOff, Store, Package, Settings, ExternalLink } from 'lucide-react'
+import { LogOut, Pencil, Trash2, Eye, EyeOff, Store, Package, Settings, ExternalLink } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import './admin.css'
 
