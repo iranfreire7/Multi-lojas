@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Admin from './Admin'
 import { Heart, Search, ShoppingBag, Menu, Plus, Minus, X, SlidersHorizontal, Sparkles } from 'lucide-react'
 
 type Product = { id: number; name: string; category: string; price: number; sizes?: string[]; badge?: string; emoji: string }
@@ -15,7 +16,7 @@ const initialProducts: Product[] = [
 ]
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-export default function App() {
+function Storefront() {
   const [category, setCategory] = useState('Tudo')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('featured')
@@ -84,4 +85,8 @@ export default function App() {
     <footer className="footer"><div className="footer-brand">GLAMOUR FÁCIL <span>✦</span></div><p>Obrigada por visitar nossa loja. Feito com carinho para você.</p><small>© 2026 Glamour Fácil · Vitrine demonstrativa da plataforma Multi-lojas</small></footer>
     {cartOpen && <div className="drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="cart-drawer" onClick={e => e.stopPropagation()}><div className="drawer-head"><div><span className="eyebrow">SUA SELEÇÃO</span><h2>Sacola ({count})</h2></div><button className="icon-btn" aria-label="Fechar sacola" onClick={() => setCartOpen(false)}><X /></button></div>{cart.length === 0 ? <div className="empty-state">Sua sacola está vazia.</div> : <><div className="cart-items">{cart.map(item => <div className="cart-item" key={item.product.id + item.size}><div className="cart-thumb">{item.product.emoji}</div><div className="cart-item-info"><b>{item.product.name}</b><small>{item.size ? `Tamanho ${item.size} · ` : ''}{money(item.product.price)}</small><div className="quantity"><button aria-label="Diminuir quantidade" onClick={() => changeQty(item.product.id, item.size, -1)}><Minus size={13} /></button><span>{item.qty}</span><button aria-label="Aumentar quantidade" onClick={() => changeQty(item.product.id, item.size, 1)}><Plus size={13} /></button></div></div><strong>{money(item.product.price * item.qty)}</strong></div>)}</div><div className="cart-summary"><div><span>Subtotal</span><b>{money(total)}</b></div><small>Frete e entrega combinados diretamente com a loja.</small><button className="primary-btn checkout-btn" onClick={checkout}>FINALIZAR PELO WHATSAPP ↗</button><button className="continue-btn" onClick={() => setCartOpen(false)}>Continuar comprando</button></div></>}</aside></div>}
   </div>
+}
+
+export default function App() {
+  return window.location.pathname.startsWith('/admin') ? <Admin /> : <Storefront />
 }
