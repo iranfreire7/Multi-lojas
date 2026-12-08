@@ -82,7 +82,7 @@ begin
     raise exception 'Loja indisponível.';
   end if;
 
-  if jsonb_typeof(p_itens) <> 'array' or jsonb_array_length(p_itens) < 1
+  if p_itens is null or jsonb_typeof(p_itens) <> 'array' or jsonb_array_length(p_itens) < 1
      or jsonb_array_length(p_itens) > 50 then
     raise exception 'A sacola está vazia ou contém itens demais.';
   end if;
@@ -119,6 +119,8 @@ begin
     if cardinality(v_produto.tamanhos) > 0
        and (v_tamanho is null or not (v_tamanho = any(v_produto.tamanhos))) then
       raise exception 'Selecione um tamanho válido para %.', v_produto.nome;
+    elsif cardinality(v_produto.tamanhos) = 0 and v_tamanho is not null then
+      raise exception 'Este produto não possui opções de tamanho.';
     end if;
     v_total := v_total + (v_produto.preco * v_quantidade);
   end loop;
