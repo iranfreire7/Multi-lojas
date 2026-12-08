@@ -1,0 +1,149 @@
+-- Pedidos públicos seguros e histórico de alterações.
+-- Execute depois de schema.sql, security_patch.sql e storage_patch.sql.
+
+alter type public.order_status add value if not exists 'confirmado';
+alter type public.order_status add value if not exists 'preparando';
+alter type public.order_status add value if not exists 'pronto';
+alter type public.order_status add value if not exists 'entregue';
+
+create table if not exists public.historico_pedidos (
+  id uuid primary key default gen_random_uuid(),
+  pedido_id uuid not null references public.pedidos(id) on delete cascade,
+  status public.order_status not null,
+  observacao text,
+  alterado_por uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists historico_pedidos_pedido_data_idx
+  on public.historico_pedidos(pedido_id, created_at desc);
+
+alter table public.historico_pedidos enable row level security;
+
+drop policy if exists "pedidos: inserção controlada" on public.pedidos;
+drop policy if exists "itens: criação de pedido" on public.itens_pedido;
+
+create policy "historico: equipe lê" on public.historico_pedidos
+for select using (
+  exists (
+    select 1 from public.pedidos p
+    where p.id = pedido_id and public.is_loja_member(p.loja_id)
+  )
+);
+
+create or replace function public.registrar_historico_pedido()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.historico_pedidos(pedido_id, status, observacao, alterado_por)
+    values (new.id, new.status, 'Pedido recebido pela vitrine', auth.uid());
+  elsif new.status is distinct from old.status then
+    insert into public.historico_pedidos(pedido_id, status, observacao, alterado_por)
+    values (new.id, new.status, 'Status atualizado', auth.uid());
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists pedidos_historico_trigger on public.pedidos;
+create trigger pedidos_historico_trigger
+after insert or update of status on public.pedidos
+for each row execute function public.registrar_historico_pedido();
+
+create or replace function public.criar_pedido_publico(
+  p_slug text,
+  p_itens jsonb,
+  p_metodo_pagamento text default 'combinar',
+  p_observacoes text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_loja public.lojas%rowtype;
+  v_pedido_id uuid;
+  v_item jsonb;
+  v_produto public.produtos%rowtype;
+  v_quantidade integer;
+  v_tamanho text;
+  v_total numeric(12,2) := 0;
+  v_metodo text;
+  v_count integer := 0;
+begin
+  select * into v_loja from public.lojas
+  where slug = lower(trim(p_slug)) and ativa = true;
+  if not found then
+    raise exception 'Loja indisponível.';
+  end if;
+
+  if jsonb_typeof(p_itens) <> 'array' or jsonb_array_length(p_itens) < 1
+     or jsonb_array_length(p_itens) > 50 then
+    raise exception 'A sacola está vazia ou contém itens demais.';
+  end if;
+
+  v_metodo := lower(coalesce(p_metodo_pagamento, 'combinar'));
+  if v_metodo not in ('combinar', 'pix', 'debito', 'credito', 'credito_2x') then
+    raise exception 'Forma de pagamento inválida.';
+  end if;
+
+  -- Primeiro valida todos os itens e calcula o total usando preços do banco.
+  for v_item in select value from jsonb_array_elements(p_itens)
+  loop
+    v_count := v_count + 1;
+    if coalesce(v_item->>'produto_id','') = '' then
+      raise exception 'Produto inválido na sacola.';
+    end if;
+    begin
+      v_quantidade := (v_item->>'quantidade')::integer;
+    exception when others then
+      raise exception 'Quantidade inválida.';
+    end;
+    if v_quantidade < 1 or v_quantidade > 99 then
+      raise exception 'Quantidade fora do limite permitido.';
+    end if;
+
+    select * into v_produto from public.produtos
+    where id = (v_item->>'produto_id')::uuid
+      and loja_id = v_loja.id and ativo = true;
+    if not found then
+      raise exception 'Um produto não está mais disponível.';
+    end if;
+
+    v_tamanho := nullif(trim(coalesce(v_item->>'tamanho','')), '');
+    if cardinality(v_produto.tamanhos) > 0
+       and (v_tamanho is null or not (v_tamanho = any(v_produto.tamanhos))) then
+      raise exception 'Selecione um tamanho válido para %.', v_produto.nome;
+    end if;
+    v_total := v_total + (v_produto.preco * v_quantidade);
+  end loop;
+
+  insert into public.pedidos(loja_id, status, metodo_pagamento, total, observacoes)
+  values (v_loja.id, 'novo', v_metodo, v_total,
+          left(nullif(trim(coalesce(p_observacoes,'')),''), 500))
+  returning id into v_pedido_id;
+
+  for v_item in select value from jsonb_array_elements(p_itens)
+  loop
+    v_quantidade := (v_item->>'quantidade')::integer;
+    select * into v_produto from public.produtos
+    where id = (v_item->>'produto_id')::uuid
+      and loja_id = v_loja.id and ativo = true;
+    v_tamanho := nullif(trim(coalesce(v_item->>'tamanho','')), '');
+    insert into public.itens_pedido(pedido_id, produto_id, nome_produto, tamanho, quantidade, preco_unitario)
+    values (v_pedido_id, v_produto.id, v_produto.nome, v_tamanho, v_quantidade, v_produto.preco);
+  end loop;
+
+  return v_pedido_id;
+end;
+$$;
+
+revoke all on function public.criar_pedido_publico(text, jsonb, text, text) from public;
+grant execute on function public.criar_pedido_publico(text, jsonb, text, text) to anon, authenticated;
+
+-- A criação pública ocorre exclusivamente pela função acima, que recalcula os preços.
