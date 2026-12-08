@@ -41,19 +41,19 @@ export default function Admin() {
 
   async function loadAccount(userId: string, currentEmail: string) {
     setLoading(true); setError(''); setUserEmail(currentEmail)
+    const { data: profile } = await supabase.from('perfis').select('role').eq('id', userId).maybeSingle()
+    const targetStore = new URLSearchParams(window.location.search).get('loja')
+    if (profile?.role === 'revendedor' && targetStore) {
+      const { data: selected, error: selectedError } = await supabase.from('lojas').select('id,nome,slug,whatsapp').eq('id', targetStore).maybeSingle()
+      if (selectedError || !selected) setError(selectedError?.message || 'Loja não encontrada.')
+      else { setStore(selected as StoreInfo); setStoreName(selected.nome); setWhatsapp(selected.whatsapp || ''); await loadProducts(selected.id) }
+      setLoading(false); return
+    }
     const { data: memberships, error: memberError } = await supabase
       .from('membros_loja').select('loja_id, lojas(id,nome,slug,whatsapp)').eq('usuario_id', userId)
     if (memberError) { setError(memberError.message); setLoading(false); return }
     const linked = (memberships || []).map((row: any) => row.lojas).filter(Boolean) as StoreInfo[]
     if (!linked.length) {
-      const { data: profile } = await supabase.from('perfis').select('role').eq('id', userId).maybeSingle()
-      const targetStore = new URLSearchParams(window.location.search).get('loja')
-      if (profile?.role === 'revendedor' && targetStore) {
-        const { data: selected, error: selectedError } = await supabase.from('lojas').select('id,nome,slug,whatsapp').eq('id', targetStore).maybeSingle()
-        if (selectedError || !selected) setError(selectedError?.message || 'Loja não encontrada.')
-        else { setStore(selected as StoreInfo); setStoreName(selected.nome); setWhatsapp(selected.whatsapp || ''); await loadProducts(selected.id) }
-        setLoading(false); return
-      }
       setError(profile?.role === 'revendedor'
         ? 'Sua conta é de revendedor. Acesse o painel em /revendedor para administrar as lojas.'
         : 'Sua conta ainda não está vinculada a uma loja. Peça ao administrador para enviar o convite.')
@@ -64,7 +64,6 @@ export default function Admin() {
     await loadProducts(current.id)
     setLoading(false)
   }
-
   async function loadProducts(storeId: string) {
     const { data, error: queryError } = await supabase.from('produtos').select('*').eq('loja_id', storeId).order('ordem').order('created_at', { ascending: false })
     if (queryError) setError(queryError.message)
