@@ -80,16 +80,19 @@ export default function PublicStore(){
   async function checkout(){
     if(!shop?.whatsapp){window.alert('O WhatsApp desta loja ainda não foi configurado.');return}
     if(!cart.length){window.alert('Sua sacola está vazia.');return}
+    const whatsappWindow=window.open('about:blank','_blank')
     const {data:orderId,error:orderError}=await supabase.rpc('criar_pedido_publico',{
       p_slug:shop.slug,
       p_itens:cart.map(i=>({produto_id:i.product.id,quantidade:i.qty,tamanho:i.size||null})),
       p_metodo_pagamento:'combinar',
       p_observacoes:null
     })
-    if(orderError||!orderId){window.alert('Não foi possível registrar seu pedido. '+(orderError?.message||'Tente novamente.'));return}
+    if(orderError||!orderId){if(whatsappWindow)whatsappWindow.close();window.alert('Não foi possível registrar seu pedido. '+(orderError?.message||'Tente novamente.'));return}
     const lines=cart.map(i=>'- '+i.qty+'x '+i.product.nome+(i.size?' (tam. '+i.size+')':'')+': '+money(Number(i.product.preco)*i.qty)).join('\n')
     const message=encodeURIComponent('Olá, '+shop.nome+'! Meu pedido foi registrado.\nProtocolo: '+String(orderId).slice(0,8).toUpperCase()+'\n'+lines+'\nTotal: '+money(total)+'\nPagamento: combinar pelo WhatsApp')
-    window.open('https://wa.me/'+shop.whatsapp.replace(/\D/g,'')+'?text='+message,'_blank','noopener,noreferrer')
+    const whatsappUrl='https://wa.me/'+shop.whatsapp.replace(/\D/g,'')+'?text='+message
+    if(whatsappWindow)whatsappWindow.location.href=whatsappUrl
+    else window.location.href=whatsappUrl
   }
 
   if(loading)return <div className="public-store-state">Carregando vitrine…</div>
