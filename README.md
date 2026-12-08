@@ -48,7 +48,7 @@ Para habilitar o convite:
 
 1. Execute `supabase/schema.sql` e depois `supabase/security_patch.sql` no SQL Editor do projeto Supabase.
 2. Implante a função: `supabase functions deploy convidar-lojista`.
-3. Configure o endereço de retorno do convite em `INVITE_REDIRECT_URL` (URL HTTPS da página de criação/recuperação de conta da aplicação). Opcionalmente, defina `APP_ORIGIN` com a origem HTTPS da aplicação para restringir CORS.
+3. Configure o endereço de retorno do convite em `INVITE_REDIRECT_URL` (URL HTTPS da rota `/definir-senha` da aplicação). Opcionalmente, defina `APP_ORIGIN` com a origem HTTPS da aplicação para restringir CORS.
 4. Confirme em Authentication > URL Configuration que o endereço de retorno está permitido.
 5. Promova a conta proprietária para `revendedor` no SQL Editor, uma única vez, usando o UUID correto da conta: `update public.perfis set role = 'revendedor' where id = 'UUID_DA_CONTA';`.
 6. No painel `/revendedor`, crie a loja e informe o e-mail do lojista no campo da própria loja. O e-mail precisa ainda não ter uma conta no projeto; o vínculo de contas existentes será tratado separadamente.
