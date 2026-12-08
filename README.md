@@ -9,6 +9,7 @@ Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijouteria
 - [x] Encaminhamento do pedido para WhatsApp (número da loja será configurável na integração)
 - [x] Vitrine pública dinâmica por `/loja/:slug`, carregando loja, configurações e produtos do Supabase
 - [ ] Persistência completa de pedidos e autenticação de clientes
+- [x] Personalização da vitrine pelo painel do lojista: título, destaque, texto, categorias e cor principal
 - [x] Painel do lojista e cadastro/edição/ocultação de produtos
 - [x] Envio de até três fotos por produto e exibição na vitrine pública
 - [x] Primeira versão do painel do revendedor (criar/listar/suspender/reativar lojas)
@@ -69,7 +70,7 @@ A função valida a sessão e o papel `revendedor` antes de convidar, prepara o 
 ## Próximas etapas
 
 1. Concluir schema Supabase, isolamento multi-tenant e autenticação.
-2. Completar o painel do lojista: configurações visuais, pedidos e prévia da loja.
+2. Completar o painel do lojista: gestão de pedidos e prévia avançada da loja.
 3. Construir painel do revendedor: criar, ativar, suspender e prestar suporte às lojas.
 4. Implementar checkout completo, Pix/CRC16 e testes.
 5. Configurar PWA, publicação e documentação de implantação.
