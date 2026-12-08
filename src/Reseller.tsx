@@ -30,7 +30,8 @@ export default function Reseller() {
   },[])
   async function load(currentEmail:string){
     setLoading(true);setError('');setUserEmail(currentEmail)
-    const {data:profile,error:profileError}=await supabase.from('perfis').select('role').maybeSingle()
+    const {data:{user:currentUser}}=await supabase.auth.getUser()
+    const {data:profile,error:profileError}=await supabase.from('perfis').select('role').eq('id',currentUser?.id||'').maybeSingle()
     if(profileError || profile?.role!=='revendedor'){setError(profileError?.message||'Esta conta não tem permissão de revendedor.');setLoading(false);return}
     const {data,error:queryError}=await supabase.from('lojas').select('id,nome,slug,email_contato,ativa,created_at').order('created_at',{ascending:false})
     if(queryError)setError(queryError.message);else setShops((data||[]) as Shop[])
