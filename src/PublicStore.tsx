@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Heart, Search, ShoppingBag, Plus, Minus, X, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -86,7 +87,7 @@ export default function PublicStore(){
   if(loading)return <div className="public-store-state">Carregando vitrine…</div>
   if(error||!shop)return <div className="public-store-state"><h1>Loja indisponível</h1><p>{error||'Não foi possível encontrar esta loja.'}</p><a href="/">Voltar</a></div>
 
-  return <div className="app-shell" style={{'--gold':primary} as React.CSSProperties}>
+  return <div className="app-shell" style={{'--gold':primary} as CSSProperties}>
     <div className="announcement"><Sparkles size={14}/> VITRINE OFICIAL · {shop.nome.toLocaleUpperCase('pt-BR')}</div>
     <header className="header"><a className="brand" href={'/loja/'+shop.slug}><span className="brand-mark">{shop.nome.slice(0,1).toUpperCase()}</span><span><strong>{shop.nome.toLocaleUpperCase('pt-BR')}</strong><small>VITRINE DIGITAL</small></span></a><nav className="nav">{categories.slice(1).map(c=><button key={c} onClick={()=>setCategory(c)}>{c}</button>)}</nav><div className="header-actions"><button className={favoritesOnly?'icon-btn active':'icon-btn'} aria-label="Mostrar favoritos" onClick={()=>setFavoritesOnly(v=>!v)}><Heart/></button><button className="cart-trigger" onClick={()=>setCartOpen(true)}><ShoppingBag size={18}/><span>Sacola</span><b>{count}</b></button></div></header>
     <main><section className="hero"><div className="hero-copy"><span className="eyebrow">BEM-VINDA À NOSSA LOJA</span><h1>{titleParts[0]}<em>{highlight}</em>{titleParts[1]||''}</h1><p>{settings?.texto_apoio||'Escolhas especiais feitas com carinho para você.'}</p><button className="primary-btn" onClick={()=>document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'})}>EXPLORAR PRODUTOS <span>↗</span></button></div><div className="hero-art"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="hero-flower">✿</div><div className="hero-caption">FEITO COM CARINHO <span>✦</span></div></div></section>
