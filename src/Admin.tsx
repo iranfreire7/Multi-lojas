@@ -47,8 +47,15 @@ export default function Admin() {
     const linked = (memberships || []).map((row: any) => row.lojas).filter(Boolean) as StoreInfo[]
     if (!linked.length) {
       const { data: profile } = await supabase.from('perfis').select('role').eq('id', userId).maybeSingle()
+      const targetStore = new URLSearchParams(window.location.search).get('loja')
+      if (profile?.role === 'revendedor' && targetStore) {
+        const { data: selected, error: selectedError } = await supabase.from('lojas').select('id,nome,slug,whatsapp').eq('id', targetStore).maybeSingle()
+        if (selectedError || !selected) setError(selectedError?.message || 'Loja não encontrada.')
+        else { setStore(selected as StoreInfo); setStoreName(selected.nome); setWhatsapp(selected.whatsapp || ''); await loadProducts(selected.id) }
+        setLoading(false); return
+      }
       setError(profile?.role === 'revendedor'
-        ? 'Sua conta é de revendedor. O painel de gestão de lojas será habilitado na próxima etapa.'
+        ? 'Sua conta é de revendedor. Acesse o painel em /revendedor para administrar as lojas.'
         : 'Sua conta ainda não está vinculada a uma loja. Peça ao administrador para enviar o convite.')
       setStore(null); setLoading(false); return
     }
