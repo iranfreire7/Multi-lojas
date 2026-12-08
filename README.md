@@ -8,17 +8,20 @@ Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijouteria
 - [x] Vitrine responsiva demonstrativa com categorias, busca sem acentos, favoritos, ordenação e sacola
 - [x] Encaminhamento do pedido para WhatsApp (número da loja será configurável na integração)
 - [x] Vitrine pública dinâmica por `/loja/:slug`, carregando loja, configurações e produtos do Supabase
-- [ ] Persistência completa de pedidos e autenticação de clientes
+- [x] Registro de pedidos no checkout público por função SQL segura, com preços recalculados no banco
+- [x] Painel do lojista para listar pedidos, consultar itens e histórico, e atualizar status
+- [ ] Autenticação de clientes
 - [x] Personalização da vitrine pelo painel do lojista: título, destaque, texto, categorias e cor principal
 - [x] Painel do lojista e cadastro/edição/ocultação de produtos
 - [x] Envio de até três fotos por produto e exibição na vitrine pública
 - [x] Primeira versão do painel do revendedor (criar/listar/suspender/reativar lojas)
 - [x] Convite seguro de novos lojistas por função Supabase Edge Function
 - [ ] Vínculo assistido de contas de lojistas já existentes
-- [ ] Pedidos persistidos, Pix e QR Code
+- [x] Pedidos persistidos e histórico de status (requer executar `supabase/orders_patch.sql`)
+- [ ] Pix e QR Code
 - [ ] Testes automatizados e publicação
 
-A rota `/loja/:slug` já consulta lojas ativas, configurações, produtos e fotos no Supabase. A página inicial `/` ainda mantém a vitrine demonstrativa. O checkout público encaminha o resumo pelo WhatsApp; pedidos ainda não são persistidos no banco.
+A rota `/loja/:slug` já consulta lojas ativas, configurações, produtos e fotos no Supabase. A página inicial `/` ainda mantém a vitrine demonstrativa. O checkout público registra o pedido no banco por uma função SQL que valida a loja, os produtos, os tamanhos e recalcula os preços antes de abrir o WhatsApp. O painel do lojista exibe os pedidos e seu histórico de status.
 
 ## Requisitos
 
@@ -40,7 +43,7 @@ npm run build
 
 ## Supabase
 
-Crie um projeto Supabase e configure as variáveis copiando `.env.example` para `.env.local`. O SQL inicial de tabelas e políticas está em `supabase/schema.sql`; execute também `supabase/security_patch.sql` e `supabase/storage_patch.sql` para habilitar fotos dos produtos. Nunca coloque a chave service_role no navegador; a aplicação cliente usa somente a chave anon/public com RLS habilitado.
+Crie um projeto Supabase e configure as variáveis copiando `.env.example` para `.env.local`. O SQL inicial de tabelas e políticas está em `supabase/schema.sql`; execute também `supabase/security_patch.sql`, `supabase/storage_patch.sql` e `supabase/orders_patch.sql` para habilitar fotos e pedidos. Nunca coloque a chave service_role no navegador; a aplicação cliente usa somente a chave anon/public com RLS habilitado.
 
 ## Convites de lojistas (Supabase)
 
@@ -49,12 +52,13 @@ A função `supabase/functions/convidar-lojista/index.ts` envia convites usando 
 Para habilitar o convite:
 
 1. Execute `supabase/schema.sql`, depois `supabase/security_patch.sql` e `supabase/storage_patch.sql` no SQL Editor do projeto Supabase.
-2. O patch de armazenamento cria o bucket público `produtos` (máximo de 5 MB por arquivo) e restringe envio/alteração/exclusão à equipe da loja correspondente. As imagens públicas podem ser lidas pela vitrine.
-3. Implante a função: `supabase functions deploy convidar-lojista`.
-4. Configure o endereço de retorno do convite em `INVITE_REDIRECT_URL` (URL HTTPS da rota `/definir-senha` da aplicação). Opcionalmente, defina `APP_ORIGIN` com a origem HTTPS da aplicação para restringir CORS.
-5. Confirme em Authentication > URL Configuration que o endereço de retorno está permitido.
-6. Promova a conta proprietária para `revendedor` no SQL Editor, uma única vez, usando o UUID correto da conta: `update public.perfis set role = 'revendedor' where id = 'UUID_DA_CONTA';`.
-7. No painel `/revendedor`, crie a loja e informe o e-mail do lojista no campo da própria loja. O e-mail precisa ainda não ter uma conta no projeto; o vínculo de contas existentes será tratado separadamente.
+2. Execute `supabase/orders_patch.sql` depois do schema e dos patches de segurança. Ele habilita a função segura de criação de pedidos e o histórico de status.
+3. O patch de armazenamento cria o bucket público `produtos` (máximo de 5 MB por arquivo) e restringe envio/alteração/exclusão à equipe da loja correspondente. As imagens públicas podem ser lidas pela vitrine.
+4. Implante a função: `supabase functions deploy convidar-lojista`.
+5. Configure o endereço de retorno do convite em `INVITE_REDIRECT_URL` (URL HTTPS da rota `/definir-senha` da aplicação). Opcionalmente, defina `APP_ORIGIN` com a origem HTTPS da aplicação para restringir CORS.
+6. Confirme em Authentication > URL Configuration que o endereço de retorno está permitido.
+7. Promova a conta proprietária para `revendedor` no SQL Editor, uma única vez, usando o UUID correto da conta: `update public.perfis set role = 'revendedor' where id = 'UUID_DA_CONTA';`.
+8. No painel `/revendedor`, crie a loja e informe o e-mail do lojista no campo da própria loja. O e-mail precisa ainda não ter uma conta no projeto; o vínculo de contas existentes será tratado separadamente.
 
 A função valida a sessão e o papel `revendedor` antes de convidar, prepara o perfil `lojista` e vincula o usuário à loja. Nunca compartilhe nem publique a chave `service_role`.
 
