@@ -1,0 +1,126 @@
+import { FormEvent, useEffect, useState } from 'react'
+import { LogOut, Plus, Pencil, Trash2, Eye, EyeOff, Store, Package, Settings, ExternalLink } from 'lucide-react'
+import { supabase, isSupabaseConfigured } from './lib/supabase'
+import './admin.css'
+
+type StoreInfo = { id: string; nome: string; slug: string; whatsapp: string | null }
+type Product = { id: string; loja_id: string; nome: string; categoria: string; descricao: string | null; preco: number; tamanhos: string[]; selo: string | null; ativo: boolean; ordem: number }
+type Draft = { nome: string; categoria: string; descricao: string; preco: string; tamanhos: string; selo: string; ativo: boolean }
+const emptyDraft: Draft = { nome: '', categoria: 'Roupas', descricao: '', preco: '', tamanhos: '', selo: '', ativo: true }
+const currency = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+export default function Admin() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [userEmail, setUserEmail] = useState('')
+  const [store, setStore] = useState<StoreInfo | null>(null)
+  const [products, setProducts] = useState<Product[]>([])
+  const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [tab, setTab] = useState<'products' | 'settings'>('products')
+  const [storeName, setStoreName] = useState('')
+  const [whatsapp, setWhatsapp] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) { setLoading(false); return }
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) void loadAccount(data.session.user.id, data.session.user.email || '')
+      else setLoading(false)
+    })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) void loadAccount(session.user.id, session.user.email || '')
+      else { setStore(null); setProducts([]); setUserEmail(''); setLoading(false) }
+    })
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  async function loadAccount(userId: string, currentEmail: string) {
+    setLoading(true); setError(''); setUserEmail(currentEmail)
+    const { data: memberships, error: memberError } = await supabase
+      .from('membros_loja').select('loja_id, lojas(id,nome,slug,whatsapp)').eq('usuario_id', userId)
+    if (memberError) { setError(memberError.message); setLoading(false); return }
+    const linked = (memberships || []).map((row: any) => row.lojas).filter(Boolean) as StoreInfo[]
+    if (!linked.length) {
+      const { data: profile } = await supabase.from('perfis').select('role').eq('id', userId).maybeSingle()
+      setError(profile?.role === 'revendedor'
+        ? 'Sua conta é de revendedor. O painel de gestão de lojas será habilitado na próxima etapa.'
+        : 'Sua conta ainda não está vinculada a uma loja. Peça ao administrador para enviar o convite.')
+      setStore(null); setLoading(false); return
+    }
+    const current = linked[0]
+    setStore(current); setStoreName(current.nome); setWhatsapp(current.whatsapp || '')
+    await loadProducts(current.id)
+    setLoading(false)
+  }
+
+  async function loadProducts(storeId: string) {
+    const { data, error: queryError } = await supabase.from('produtos').select('*').eq('loja_id', storeId).order('ordem').order('created_at', { ascending: false })
+    if (queryError) setError(queryError.message)
+    else setProducts((data || []) as Product[])
+  }
+
+  async function signIn(event: FormEvent) {
+    event.preventDefault(); setError(''); setMessage(''); setSaving(true)
+    const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
+    if (authError) setError(authError.message)
+    setSaving(false)
+  }
+
+  async function signOut() { await supabase.auth.signOut(); setStore(null); setProducts([]) }
+
+  function startEdit(product: Product) {
+    setEditing(product.id)
+    setDraft({ nome: product.nome, categoria: product.categoria, descricao: product.descricao || '', preco: String(product.preco), tamanhos: product.tamanhos.join(', '), selo: product.selo || '', ativo: product.ativo })
+    setTab('products')
+    document.getElementById('product-form')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  async function saveProduct(event: FormEvent) {
+    event.preventDefault()
+    if (!store) return
+    const price = Number(draft.preco.replace(',', '.'))
+    if (!draft.nome.trim() || !Number.isFinite(price) || price < 0) { setError('Informe o nome do produto e um preço válido.'); return }
+    const payload = { loja_id: store.id, nome: draft.nome.trim(), categoria: draft.categoria, descricao: draft.descricao.trim() || null, preco: price, tamanhos: draft.tamanhos.split(',').map(v => v.trim()).filter(Boolean), selo: draft.selo.trim() || null, ativo: draft.ativo }
+    setSaving(true); setError(''); setMessage('')
+    const result = editing
+      ? await supabase.from('produtos').update(payload).eq('id', editing).eq('loja_id', store.id)
+      : await supabase.from('produtos').insert({ ...payload, ordem: products.length })
+    if (result.error) setError(result.error.message)
+    else { setMessage(editing ? 'Produto atualizado.' : 'Produto cadastrado.'); setDraft(emptyDraft); setEditing(null); await loadProducts(store.id) }
+    setSaving(false)
+  }
+
+  async function toggleProduct(product: Product) {
+    if (!store) return
+    const { error: updateError } = await supabase.from('produtos').update({ ativo: !product.ativo }).eq('id', product.id).eq('loja_id', store.id)
+    if (updateError) setError(updateError.message); else await loadProducts(store.id)
+  }
+
+  async function deleteProduct(product: Product) {
+    if (!store || !window.confirm(`Excluir “${product.nome}”? Esta ação não pode ser desfeita.`)) return
+    const { error: deleteError } = await supabase.from('produtos').delete().eq('id', product.id).eq('loja_id', store.id)
+    if (deleteError) setError(deleteError.message); else { setMessage('Produto excluído.'); await loadProducts(store.id) }
+  }
+
+  async function saveSettings(event: FormEvent) {
+    event.preventDefault()
+    if (!store) return
+    setSaving(true); setError(''); setMessage('')
+    const { error: updateError } = await supabase.from('lojas').update({ nome: storeName.trim(), whatsapp: whatsapp.replace(/\D/g, '') }).eq('id', store.id)
+    if (updateError) setError(updateError.message)
+    else { setStore({ ...store, nome: storeName.trim(), whatsapp: whatsapp.replace(/\D/g, '') }); setMessage('Dados da loja atualizados.') }
+    setSaving(false)
+  }
+
+  if (!isSupabaseConfigured) return <div className="admin-page"><div className="admin-login"><span className="admin-kicker">MULTI-LOJAS</span><h1>Conecte sua loja</h1><p>O painel já está preparado, mas falta configurar as credenciais do Supabase.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_ANON_KEY</code><p className="admin-help">Copie .env.example para .env.local, preencha os dados do seu projeto Supabase e reinicie a aplicação.</p><a href="/">Voltar para a vitrine</a></div></div>
+  if (loading) return <div className="admin-page"><div className="admin-loading">Carregando painel da loja…</div></div>
+
+  if (!store) return <div className="admin-page"><form className="admin-login" onSubmit={signIn}><span className="admin-kicker">ÁREA DO LOJISTA</span><h1>Bem-vinda à sua loja.</h1><p>Entre com seu e-mail e senha para administrar seus produtos.</p><label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label><label>Senha<input type="password" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" /></label>{error && <p className="admin-error">{error}</p>}<button className="admin-primary" disabled={saving}>{saving ? 'Entrando…' : 'Entrar no painel'}</button><a href="/">Voltar para a vitrine</a></form></div>
+
+  return <div className="admin-page"><header className="admin-top"><a className="admin-logo" href="/"><span>G</span><b>MULTI-LOJAS</b></a><div><span>{userEmail}</span><button onClick={signOut}><LogOut size={16}/> Sair</button></div></header><main className="admin-main"><div className="admin-welcome"><div><span className="admin-kicker">PAINEL DA LOJA</span><h1>{store.nome}</h1><p>Gerencie sua vitrine, produtos e informações de contato.</p></div><a className="admin-store-link" href={`/loja/${store.slug}`} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Ver vitrine</a></div><nav className="admin-tabs"><button className={tab === 'products' ? 'current' : ''} onClick={() => setTab('products')}><Package size={16}/> Produtos</button><button className={tab === 'settings' ? 'current' : ''} onClick={() => setTab('settings')}><Settings size={16}/> Dados da loja</button></nav>{message && <p className="admin-success">{message}</p>}{error && <p className="admin-error">{error}</p>}
+  {tab === 'products' ? <section className="admin-content"><div className="admin-section-title"><div><h2>Seus produtos</h2><p>{products.length} cadastrados · alterações ficam salvas na sua loja</p></div></div><form id="product-form" className="product-editor" onSubmit={saveProduct}><h3>{editing ? 'Editar produto' : 'Adicionar produto'}</h3><div className="admin-form-grid"><label>Nome do produto<input value={draft.nome} onChange={e => setDraft({ ...draft, nome: e.target.value })} required placeholder="Ex.: Vestido Aurora" /></label><label>Categoria<select value={draft.categoria} onChange={e => setDraft({ ...draft, categoria: e.target.value })}><option>Roupas</option><option>Perfumaria</option><option>Bijouteria</option></select></label><label>Preço (R$)<input inputMode="decimal" value={draft.preco} onChange={e => setDraft({ ...draft, preco: e.target.value })} required placeholder="99,90" /></label><label>Tamanhos<input value={draft.tamanhos} onChange={e => setDraft({ ...draft, tamanhos: e.target.value })} placeholder="P, M, G (vazio = sem tamanho)" /></label><label>Selo opcional<input value={draft.selo} onChange={e => setDraft({ ...draft, selo: e.target.value })} placeholder="Novo, Destaque..." /></label><label>Descrição<input value={draft.descricao} onChange={e => setDraft({ ...draft, descricao: e.target.value })} placeholder="Detalhes do produto" /></label></div><label className="admin-check"><input type="checkbox" checked={draft.ativo} onChange={e => setDraft({ ...draft, ativo: e.target.checked })}/> Produto visível na vitrine</label><div className="admin-form-actions"><button className="admin-primary" disabled={saving}>{saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Cadastrar produto'}</button>{editing && <button type="button" className="admin-secondary" onClick={() => { setEditing(null); setDraft(emptyDraft) }}>Cancelar edição</button>}</div></form><div className="admin-product-list">{products.map(product => <article className="admin-product" key={product.id}><div className="admin-product-icon">{product.categoria === 'Roupas' ? '👗' : product.categoria === 'Perfumaria' ? '🧴' : '💎'}</div><div className="admin-product-text"><b>{product.nome}</b><span>{product.categoria} · {currency(Number(product.preco))}{product.tamanhos.length ? ` · ${product.tamanhos.join(', ')}` : ''}</span></div><span className={product.ativo ? 'admin-status on' : 'admin-status'}>{product.ativo ? 'Ativo' : 'Oculto'}</span><button title="Editar" aria-label={`Editar ${product.nome}`} onClick={() => startEdit(product)}><Pencil size={16}/></button><button title={product.ativo ? 'Ocultar' : 'Ativar'} aria-label={product.ativo ? 'Ocultar produto' : 'Ativar produto'} onClick={() => void toggleProduct(product)}>{product.ativo ? <EyeOff size={16}/> : <Eye size={16}/>}</button><button title="Excluir" aria-label={`Excluir ${product.nome}`} onClick={() => void deleteProduct(product)}><Trash2 size={16}/></button></article>)}{products.length === 0 && <p className="admin-empty">Você ainda não cadastrou produtos. Use o formulário acima para começar.</p>}</div></section> : <section className="admin-content"><form className="product-editor" onSubmit={saveSettings}><h2><Store size={19}/> Informações da loja</h2><p>Esses dados serão usados na identificação e no contato com seus clientes.</p><div className="admin-form-grid"><label>Nome da loja<input value={storeName} onChange={e => setStoreName(e.target.value)} required /></label><label>WhatsApp com DDI e DDD<input value={whatsapp} onChange={e => setWhatsapp(e.target.value)} placeholder="5511999999999" /></label></div><div className="admin-form-actions"><button className="admin-primary" disabled={saving}>{saving ? 'Salvando…' : 'Salvar dados'}</button></div></form><div className="admin-info-card"><b>Endereço público</b><p>/loja/{store.slug}</p><small>A página pública por endereço personalizado será conectada à vitrine dinâmica na próxima etapa.</small></div></section>}</main></div>
+}
