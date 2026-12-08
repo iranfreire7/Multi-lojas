@@ -7,7 +7,8 @@ Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijouteria
 - [x] Estrutura inicial React + TypeScript + Vite
 - [x] Vitrine responsiva demonstrativa com categorias, busca sem acentos, favoritos, ordenação e sacola
 - [x] Encaminhamento do pedido para WhatsApp (número da loja será configurável na integração)
-- [ ] Persistência real e autenticação com Supabase
+- [x] Vitrine pública dinâmica por `/loja/:slug`, carregando loja, configurações e produtos do Supabase
+- [ ] Persistência completa de pedidos e autenticação de clientes
 - [ ] Painel do lojista e cadastro de produtos
 - [x] Primeira versão do painel do revendedor (criar/listar/suspender/reativar lojas)
 - [x] Convite seguro de novos lojistas por função Supabase Edge Function
@@ -15,7 +16,7 @@ Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijouteria
 - [ ] Pedidos persistidos, Pix e QR Code
 - [ ] Testes automatizados e publicação
 
-A vitrine atual usa produtos demonstrativos em memória. Ainda não é uma aplicação de produção e não deve receber dados reais de clientes.
+A rota `/loja/:slug` já consulta lojas ativas, configurações e produtos no Supabase. A página inicial `/` ainda mantém a vitrine demonstrativa. O checkout público encaminha o resumo pelo WhatsApp; pedidos ainda não são persistidos no banco.
 
 ## Requisitos
 
@@ -66,7 +67,7 @@ A função valida a sessão e o papel `revendedor` antes de convidar, prepara o 
 ## Próximas etapas
 
 1. Concluir schema Supabase, isolamento multi-tenant e autenticação.
-2. Construir painel do lojista: configurações, produtos, pedidos e prévia da loja.
+2. Completar o painel do lojista: configurações visuais, imagens, pedidos e prévia da loja.
 3. Construir painel do revendedor: criar, ativar, suspender e prestar suporte às lojas.
 4. Implementar checkout completo, Pix/CRC16 e testes.
 5. Configurar PWA, publicação e documentação de implantação.
