@@ -184,3 +184,9 @@ create policy "imagens: leitura pública" on public.produto_imagens for select u
   )
   or public.is_loja_member(loja_id)
 );
+
+
+-- Restringe as colunas expostas a visitantes sem sessão.
+-- A equipe autenticada mantém as permissões já definidas para o painel.
+revoke select on table public.lojas from anon;
+grant select (id, nome, slug, whatsapp, ativa) on table public.lojas to anon;
