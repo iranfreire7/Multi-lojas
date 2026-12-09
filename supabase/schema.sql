@@ -4,7 +4,7 @@
 create extension if not exists pgcrypto;
 
 create type public.user_role as enum ('revendedor', 'lojista', 'cliente');
-create type public.order_status as enum ('novo', 'pago', 'enviado', 'cancelado');
+create type public.order_status as enum ('novo', 'enviado', 'cancelado');
 
 create table public.perfis (
   id uuid primary key references auth.users(id) on delete cascade,
