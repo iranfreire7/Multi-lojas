@@ -138,7 +138,7 @@ export default function Admin() {
           const path = `${store.id}/${productId}/${crypto.randomUUID()}.${extension}`
           const { error: uploadError } = await supabase.storage.from('produtos').upload(path, file, { upsert: false, contentType: file.type })
           if (uploadError) { setError(`Produto salvo, mas uma imagem não foi enviada: ${uploadError.message}`); break }
-          uploaded.push({ loja_id: store.id, produto_id: productId, caminho_storage: path, ordem: index })
+          uploaded.push({ loja_id: store.id, produto_id: productId, caminho_storage: path, ordem: (editing ? existingImages.length : 0) + index })
         }
         if (uploaded.length) {
           const { error: imageError } = await supabase.from('produto_imagens').insert(uploaded)
