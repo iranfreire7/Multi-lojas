@@ -81,15 +81,39 @@ export default function PublicStore(){
     if(!shop?.whatsapp){window.alert('O WhatsApp desta loja ainda não foi configurado.');return}
     if(!cart.length){window.alert('Sua sacola está vazia.');return}
     const whatsappWindow=window.open('about:blank','_blank')
+    // Atualiza os dados do carrinho imediatamente antes de registrar o pedido.
+    const {data:latestProducts,error:priceError}=await supabase
+      .from('produtos')
+      .select('id,nome,preco,tamanhos,ativo')
+      .eq('loja_id',shop.id)
+      .in('id',cart.map(i=>i.product.id))
+    if(priceError||!latestProducts){if(whatsappWindow)whatsappWindow.close();window.alert('Não foi possível atualizar os preços. Tente novamente.');return}
+    const freshCart=cart.map(line=>{
+      const latest=latestProducts.find(product=>product.id===line.product.id)
+      return latest&&latest.ativo?{...line,product:{...line.product,nome:latest.nome,preco:Number(latest.preco),tamanhos:latest.tamanhos||[]}}:null
+    })
+    if(freshCart.some(line=>!line)){
+      if(whatsappWindow)whatsappWindow.close()
+      window.alert('Um produto do carrinho não está mais disponível. Atualize sua sacola antes de continuar.')
+      return
+    }
+    const currentCart=freshCart as CartLine[]
+    if(currentCart.some(line=>line.size&&!line.product.tamanhos.includes(line.size))){
+      if(whatsappWindow)whatsappWindow.close()
+      window.alert('Uma opção de tamanho foi alterada. Atualize o tamanho do produto antes de continuar.')
+      return
+    }
+    setCart(currentCart)
+    const currentTotal=currentCart.reduce((sum,line)=>sum+Number(line.product.preco)*line.qty,0)
     const {data:orderId,error:orderError}=await supabase.rpc('criar_pedido_publico',{
       p_slug:shop.slug,
-      p_itens:cart.map(i=>({produto_id:i.product.id,quantidade:i.qty,tamanho:i.size||null})),
+      p_itens:currentCart.map(i=>({produto_id:i.product.id,quantidade:i.qty,tamanho:i.size||null})),
       p_observacoes:null
     })
     if(orderError||!orderId){if(whatsappWindow)whatsappWindow.close();window.alert('Não foi possível registrar seu pedido. '+(orderError?.message||'Tente novamente.'));return}
-    const lines=cart.map(i=>'- '+i.qty+'x '+i.product.nome+(i.size?' (tam. '+i.size+')':'')+': '+money(Number(i.product.preco)*i.qty)).join('\n')
-    const message=encodeURIComponent('Olá, '+shop.nome+'! Meu pedido foi registrado.\nProtocolo: '+String(orderId).slice(0,8).toUpperCase()+'\n'+lines+'\nTotal: '+money(total)+'\nGostaria de combinar os detalhes do pedido e a forma de pagamento.')
-    const whatsappUrl='https://wa.me/'+shop.whatsapp.replace(/\D/g,'')+'?text='+message
+    const lines=currentCart.map(i=>'- '+i.qty+'x '+i.product.nome+(i.size?' (tam. '+i.size+')':'')+': '+money(Number(i.product.preco)*i.qty)).join('\\n')
+    const message=encodeURIComponent('Olá, '+shop.nome+'! Meu pedido foi registrado.\\nProtocolo: '+String(orderId).slice(0,8).toUpperCase()+'\\n'+lines+'\\nTotal: '+money(currentTotal)+'\\nGostaria de combinar os detalhes do pedido e a forma de pagamento.')
+    const whatsappUrl='https://wa.me/'+shop.whatsapp.replace(/\\D/g,'')+'?text='+message
     if(whatsappWindow)whatsappWindow.location.href=whatsappUrl
     else window.location.href=whatsappUrl
   }
