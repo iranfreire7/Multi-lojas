@@ -54,10 +54,11 @@ create trigger pedidos_historico_trigger
 after insert or update of status on public.pedidos
 for each row execute function public.registrar_historico_pedido();
 
+drop function if exists public.criar_pedido_publico(text, jsonb, text, text);
+
 create or replace function public.criar_pedido_publico(
   p_slug text,
   p_itens jsonb,
-  p_metodo_pagamento text default 'combinar',
   p_observacoes text default null
 )
 returns uuid
@@ -73,7 +74,6 @@ declare
   v_quantidade integer;
   v_tamanho text;
   v_total numeric(12,2) := 0;
-  v_metodo text;
   v_count integer := 0;
 begin
   select * into v_loja from public.lojas
@@ -85,11 +85,6 @@ begin
   if p_itens is null or jsonb_typeof(p_itens) <> 'array' or jsonb_array_length(p_itens) < 1
      or jsonb_array_length(p_itens) > 50 then
     raise exception 'A sacola está vazia ou contém itens demais.';
-  end if;
-
-  v_metodo := lower(coalesce(p_metodo_pagamento, 'combinar'));
-  if v_metodo not in ('combinar', 'pix', 'dinheiro', 'cartao_debito', 'cartao_credito', 'cartao_credito_2x', 'outro', 'debito', 'credito', 'credito_2x') then
-    raise exception 'Forma de pagamento inválida.';
   end if;
 
   -- Primeiro valida todos os itens e calcula o total usando preços do banco.
@@ -125,8 +120,8 @@ begin
     v_total := v_total + (v_produto.preco * v_quantidade);
   end loop;
 
-  insert into public.pedidos(loja_id, status, metodo_pagamento, total, observacoes)
-  values (v_loja.id, 'novo', v_metodo, v_total,
+  insert into public.pedidos(loja_id, status, total, observacoes)
+  values (v_loja.id, 'novo', v_total,
           left(nullif(trim(coalesce(p_observacoes,'')),''), 500))
   returning id into v_pedido_id;
 
@@ -145,10 +140,29 @@ begin
 end;
 $$;
 
-revoke all on function public.criar_pedido_publico(text, jsonb, text, text) from public;
-grant execute on function public.criar_pedido_publico(text, jsonb, text, text) to anon, authenticated;
+revoke all on function public.criar_pedido_publico(text, jsonb, text) from public;
+grant execute on function public.criar_pedido_publico(text, jsonb, text) to anon, authenticated;
 
 -- A criação pública ocorre exclusivamente pela função acima, que recalcula os preços.
 -- Bloqueia INSERT direto pela API REST (anon/authenticated); a função SECURITY DEFINER continua autorizada.
 revoke insert on table public.pedidos from public, anon, authenticated;
 revoke insert on table public.itens_pedido from public, anon, authenticated;
+
+
+-- Remove campos legados de pagamento: a negociação acontece fora da plataforma.
+alter table public.configuracoes_loja
+  drop column if exists pix_chave,
+  drop column if exists pix_recebedor,
+  drop column if exists pix_cidade,
+  drop column if exists link_pagamento_cartao,
+  drop column if exists aceita_pix,
+  drop column if exists aceita_debito,
+  drop column if exists aceita_credito,
+  drop column if exists aceita_credito_2x;
+
+alter table public.pedidos drop column if exists metodo_pagamento;
+
+-- A vitrine e o painel só precisam ler configurações visuais e de apresentação.
+revoke select on table public.configuracoes_loja from anon, authenticated;
+grant select (loja_id, paleta, cor_primaria, titulo_hero, palavra_destaque, texto_apoio, categorias)
+  on table public.configuracoes_loja to anon, authenticated;
