@@ -129,6 +129,10 @@ create policy "perfil: ler o próprio" on public.perfis for select using (id = a
 create policy "perfil: atualizar o próprio" on public.perfis for update using (id = auth.uid()) with check (id = auth.uid());
 
 create policy "lojas: leitura pública de lojas ativas" on public.lojas for select using (ativa or public.is_loja_member(id));
+
+-- A vitrine pública não precisa ler e-mail de contato nem dados administrativos.
+revoke select on table public.lojas from anon;
+grant select (id, nome, slug, whatsapp, ativa) on table public.lojas to anon;
 create policy "lojas: revendedor gerencia" on public.lojas for all using (public.is_revendedor()) with check (public.is_revendedor());
 
 create policy "config: leitura pública" on public.configuracoes_loja for select using (exists(select 1 from public.lojas l where l.id = loja_id and l.ativa));
