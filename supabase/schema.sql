@@ -32,14 +32,6 @@ create table public.configuracoes_loja (
   palavra_destaque text not null default 'essência.',
   texto_apoio text,
   categorias text[] not null default array['Roupas','Perfumaria','Bijouteria'],
-  pix_chave text,
-  pix_recebedor text,
-  pix_cidade text,
-  link_pagamento_cartao text,
-  aceita_pix boolean not null default true,
-  aceita_debito boolean not null default true,
-  aceita_credito boolean not null default true,
-  aceita_credito_2x boolean not null default true,
   updated_at timestamptz not null default now()
 );
 
@@ -93,7 +85,6 @@ create table public.pedidos (
   loja_id uuid not null references public.lojas(id) on delete restrict,
   cliente_id uuid references public.clientes(id) on delete set null,
   status public.order_status not null default 'novo',
-  metodo_pagamento text not null,
   total numeric(12,2) not null check (total >= 0),
   observacoes text,
   created_at timestamptz not null default now()
