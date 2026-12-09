@@ -137,10 +137,20 @@ create policy "config: equipe gerencia" on public.configuracoes_loja for all usi
 create policy "membros: leitura da equipe" on public.membros_loja for select using (public.is_loja_member(loja_id));
 create policy "membros: revendedor gerencia" on public.membros_loja for all using (public.is_revendedor()) with check (public.is_revendedor());
 
-create policy "produtos: leitura pública ativos" on public.produtos for select using (ativo or public.is_loja_member(loja_id));
+create policy "produtos: leitura pública ativos" on public.produtos for select using (
+  public.is_loja_member(loja_id)
+  or (ativo and exists (select 1 from public.lojas l where l.id = loja_id and l.ativa))
+);
 create policy "produtos: equipe gerencia" on public.produtos for all using (public.is_loja_member(loja_id)) with check (public.is_loja_member(loja_id));
 
-create policy "imagens: leitura pública" on public.produto_imagens for select using (exists(select 1 from public.lojas l where l.id = loja_id and l.ativa));
+create policy "imagens: leitura pública" on public.produto_imagens for select using (
+  exists (
+    select 1 from public.lojas l
+    join public.produtos p on p.id = produto_id and p.loja_id = loja_id
+    where l.id = loja_id and l.ativa and p.ativo
+  )
+  or public.is_loja_member(loja_id)
+);
 create policy "imagens: equipe gerencia" on public.produto_imagens for all using (public.is_loja_member(loja_id)) with check (public.is_loja_member(loja_id));
 
 create policy "clientes: equipe lê clientes da loja" on public.clientes for select using (public.is_loja_member(loja_id) or usuario_id = auth.uid());
