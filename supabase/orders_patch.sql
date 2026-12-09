@@ -217,3 +217,10 @@ drop trigger if exists pedidos_proteger_dados_trigger on public.pedidos;
 create trigger pedidos_proteger_dados_trigger
 before update on public.pedidos
 for each row execute function public.proteger_dados_pedido();
+
+-- Permissões mínimas para preservar o conteúdo dos pedidos.
+-- A equipe autenticada pode atualizar apenas o status; os itens são imutáveis
+-- pela API após serem gravados pela função segura de criação.
+revoke update, delete on table public.pedidos from public, anon, authenticated;
+grant update (status) on table public.pedidos to authenticated;
+revoke update, delete on table public.itens_pedido from public, anon, authenticated;
