@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import Admin from './Admin'
 import Reseller from './Reseller'
 import PublicStore from './PublicStore'
+import PublicDirectory from './PublicDirectory'
 import SetPassword from './SetPassword'
 import { Heart, Search, ShoppingBag, Menu, Plus, Minus, X, SlidersHorizontal, Sparkles } from 'lucide-react'
 
@@ -94,5 +95,5 @@ export default function App() {
   if (window.location.pathname.startsWith('/revendedor')) return <Reseller />
   if (window.location.pathname.startsWith('/loja/')) return <PublicStore />
   if (window.location.pathname.startsWith('/definir-senha')) return <SetPassword />
-  return window.location.pathname.startsWith('/admin') ? <Admin /> : <Storefront />
+  return window.location.pathname.startsWith('/admin') ? <Admin /> : <PublicDirectory />
 }
