@@ -6,7 +6,6 @@ type Status = 'novo' | 'confirmado' | 'preparando' | 'pronto' | 'pago' | 'enviad
 type Order = {
   id: string
   status: Status
-  metodo_pagamento: string
   total: number
   observacoes: string | null
   created_at: string
@@ -39,7 +38,7 @@ export default function Orders({ storeId }: { storeId: string }) {
     setError('')
     const { data, error: queryError } = await supabase
       .from('pedidos')
-      .select('id,status,metodo_pagamento,total,observacoes,created_at,itens_pedido(id,nome_produto,tamanho,quantidade,preco_unitario),historico_pedidos(id,status,observacao,created_at)')
+      .select('id,status,total,observacoes,created_at,itens_pedido(id,nome_produto,tamanho,quantidade,preco_unitario),historico_pedidos(id,status,observacao,created_at)')
       .eq('loja_id', storeId)
       .order('created_at', { ascending: false })
       .limit(100)
@@ -82,7 +81,6 @@ export default function Orders({ storeId }: { storeId: string }) {
             </div>
           </div>
           {isOpen && <div className="admin-order-details">
-            <div><b>Forma de pagamento</b><span>{({ combinar: 'Combinar com a loja', pix: 'Pix', dinheiro: 'Dinheiro', cartao_debito: 'Cartão de débito', cartao_credito: 'Cartão de crédito à vista', cartao_credito_2x: 'Cartão de crédito em até 2 vezes', outro: 'Outra forma — combinar com vendedor', debito: 'Débito', credito: 'Crédito à vista', credito_2x: 'Crédito em 2x' } as Record<string, string>)[order.metodo_pagamento] || order.metodo_pagamento}</span></div>
             {order.observacoes && <div><b>Observações</b><span>{order.observacoes}</span></div>}
             <b>Itens do pedido</b>
             {(order.itens_pedido || []).map(item => <div className="admin-order-item" key={item.id}><span>{item.quantidade}× {item.nome_produto}{item.tamanho ? ' · '+item.tamanho : ''}</span><b>{money(Number(item.preco_unitario) * item.quantidade)}</b></div>)}
