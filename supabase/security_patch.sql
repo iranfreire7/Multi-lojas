@@ -25,8 +25,9 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute procedure public.handle_new_user();
 
--- Impede que um usuário comum altere o próprio perfil para lojista/revendedor.
--- A promoção de função deve ser feita pelo administrador no banco.
+-- Impede qualquer usuário de alterar a própria função.
+-- Promoções e vínculos administrativos devem ocorrer somente por operação confiável
+-- no servidor ou diretamente pelo administrador no banco.
 create or replace function public.prevent_self_role_escalation()
 returns trigger
 language plpgsql
@@ -34,7 +35,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if auth.uid() = old.id and not public.is_revendedor() then
+  if auth.uid() = old.id then
     new.role := old.role;
   end if;
   return new;
