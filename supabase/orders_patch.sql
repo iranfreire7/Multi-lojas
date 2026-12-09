@@ -88,7 +88,7 @@ begin
   end if;
 
   v_metodo := lower(coalesce(p_metodo_pagamento, 'combinar'));
-  if v_metodo not in ('combinar', 'pix', 'debito', 'credito', 'credito_2x') then
+  if v_metodo not in ('combinar', 'pix', 'dinheiro', 'cartao_debito', 'cartao_credito', 'cartao_credito_2x', 'outro', 'debito', 'credito', 'credito_2x') then
     raise exception 'Forma de pagamento inválida.';
   end if;
 
