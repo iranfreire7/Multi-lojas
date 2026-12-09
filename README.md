@@ -10,7 +10,6 @@ Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijuteria.
 - [x] Busca, categorias, favoritos locais, ordenação e sacola
 - [x] Checkout como visitante com encaminhamento do pedido para WhatsApp
 - [x] Registro de pedidos por função SQL segura, com validação e recálculo de preços no banco
-- [x] Preferência de pagamento enviada ao vendedor (Pix, dinheiro, débito, crédito à vista, crédito em até 2 vezes ou combinar outra forma); sem processamento financeiro
 - [x] Painel do lojista para produtos, personalização da vitrine e gestão de pedidos
 - [x] Painel do revendedor para criar, listar, suspender e reativar lojas
 - [x] Convite de novos lojistas por Supabase Edge Function
@@ -84,11 +83,9 @@ where id = 'UUID_DA_CONTA';
 
 A função valida a sessão e o papel de revendedor antes de convidar. O fluxo de convite ainda precisa ser testado em um projeto Supabase real. Contas de lojistas já existentes exigem vínculo assistido; o convite atual é destinado a novos usuários.
 
-## Pedidos e pagamento
+## Pedidos pelo WhatsApp
 
-O checkout permite que o cliente informe ao vendedor como pretende pagar. Essa escolha é apenas uma informação anexada ao pedido e encaminhada pelo WhatsApp. O pagamento é combinado diretamente com o vendedor na entrega ou retirada.
-
-A plataforma não recebe nem processa pagamentos, não gera QR Code Pix, não coleta dados de cartão e não confirma pagamentos automaticamente.
+O cliente monta a sacola e envia o pedido pelo WhatsApp da loja. Os detalhes do pedido e a forma de pagamento são negociados diretamente entre cliente e vendedor na conversa. O aplicativo não apresenta opções de pagamento nem processa transações.
 
 ## Decisões do produto
 
