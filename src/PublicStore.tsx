@@ -90,7 +90,9 @@ export default function PublicStore(){
     })
     if(orderError||!orderId){if(whatsappWindow)whatsappWindow.close();window.alert('Não foi possível registrar seu pedido. '+(orderError?.message||'Tente novamente.'));return}
     const lines=cart.map(i=>'- '+i.qty+'x '+i.product.nome+(i.size?' (tam. '+i.size+')':'')+': '+money(Number(i.product.preco)*i.qty)).join('\n')
-    const message=encodeURIComponent('Olá, '+shop.nome+'! Meu pedido foi registrado.\nProtocolo: '+String(orderId).slice(0,8).toUpperCase()+'\n'+lines+'\nTotal: '+money(total)+'\nPagamento: combinar pelo WhatsApp')
+    const paymentLabels:Record<string,string>={pix:'Pix',dinheiro:'Dinheiro',cartao_debito:'Cartão de débito',cartao_credito:'Cartão de crédito à vista',cartao_credito_2x:'Cartão de crédito em até 2 vezes',outro:'Outra forma (combinar com o vendedor)'}
+    const paymentLabel=paymentLabels[paymentMethod]||'Combinar com o vendedor'
+    const message=encodeURIComponent('Olá, '+shop.nome+'! Meu pedido foi registrado.\nProtocolo: '+String(orderId).slice(0,8).toUpperCase()+'\n'+lines+'\nTotal: '+money(total)+'\nForma de pagamento escolhida: '+paymentLabel+'\nPagamento será realizado diretamente com o vendedor na entrega ou retirada.')
     const whatsappUrl='https://wa.me/'+shop.whatsapp.replace(/\D/g,'')+'?text='+message
     if(whatsappWindow)whatsappWindow.location.href=whatsappUrl
     else window.location.href=whatsappUrl
