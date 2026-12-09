@@ -2,3 +2,5 @@
 .public-store-state{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;background:var(--bg);color:var(--text)}.public-store-state h1{font:600 42px 'Cormorant Garamond',serif}.public-store-state p{color:var(--muted);max-width:420px;line-height:1.7}.public-store-state a{color:var(--gold)}
 
 .product-photo{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:1}.product-art:has(.product-photo):after{display:none}.cart-thumb img{width:100%;height:100%;object-fit:cover}.admin-product-icon img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.admin-image-field small{display:block;color:var(--muted);font-size:11px;margin-top:6px}
+
+.payment-choice{display:grid;gap:8px;margin:12px 0;color:var(--gold);font-size:12px;letter-spacing:.04em}.payment-choice select{width:100%;background:#151412;border:1px solid #514629;color:#f4ead2;padding:13px 12px;font:inherit;letter-spacing:normal;outline:none}.payment-choice select:focus{border-color:var(--gold)}
