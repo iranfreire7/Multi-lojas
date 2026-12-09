@@ -59,3 +59,54 @@ grant update (paleta, cor_primaria, titulo_hero, palavra_destaque, texto_apoio, 
 -- evitando associação de cliente/favorito a registros de outra loja.
 revoke all on table public.clientes from public, anon, authenticated;
 revoke all on table public.favoritos from public, anon, authenticated;
+
+-- Impede transferir produtos entre lojas depois da criação.
+create or replace function public.proteger_loja_do_produto()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.loja_id is distinct from old.loja_id then
+    raise exception 'Um produto não pode ser transferido para outra loja.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists produtos_proteger_loja_trigger on public.produtos;
+create trigger produtos_proteger_loja_trigger
+before update on public.produtos
+for each row execute function public.proteger_loja_do_produto();
+
+-- Garante que cada registro de foto pertence ao produto e à loja corretos,
+-- e que o caminho no Storage segue <loja_uuid>/<produto_uuid>/<arquivo>.
+create or replace function public.validar_relacao_imagem_produto()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1 from public.produtos p
+    where p.id = new.produto_id
+      and p.loja_id = new.loja_id
+  ) then
+    raise exception 'A imagem deve pertencer a um produto da mesma loja.';
+  end if;
+
+  if split_part(new.caminho_storage, '/', 1) <> new.loja_id::text
+     or split_part(new.caminho_storage, '/', 2) <> new.produto_id::text
+     or array_length(string_to_array(new.caminho_storage, '/'), 1) <> 3
+     or coalesce(split_part(new.caminho_storage, '/', 3), '') = '' then
+    raise exception 'O caminho da imagem não corresponde à loja e ao produto.';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists produto_imagens_validar_relacao_trigger on public.produto_imagens;
+create trigger produto_imagens_validar_relacao_trigger
+before insert or update on public.produto_imagens
+for each row execute function public.validar_relacao_imagem_produto();
