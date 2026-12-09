@@ -72,7 +72,7 @@ export default function Admin() {
     setLoading(false)
   }
   async function loadStoreSettings(storeId: string) {
-    const { data, error: settingsError } = await supabase.from('configuracoes_loja').select('*').eq('loja_id', storeId).maybeSingle()
+    const { data, error: settingsError } = await supabase.from('configuracoes_loja').select('loja_id,paleta,cor_primaria,titulo_hero,palavra_destaque,texto_apoio,categorias').eq('loja_id', storeId).maybeSingle()
     if (settingsError) { setError(settingsError.message); return }
     if (!data) return
     setHeroTitle(data.titulo_hero || 'Seu estilo, sua essência.')
