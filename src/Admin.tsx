@@ -231,8 +231,25 @@ export default function Admin() {
 
   async function deleteProduct(product: Product) {
     if (!store || !window.confirm(`Excluir “${product.nome}”? Esta ação não pode ser desfeita.`)) return
-    const { error: deleteError } = await supabase.from('produtos').delete().eq('id', product.id).eq('loja_id', store.id)
-    if (deleteError) setError(deleteError.message); else { setMessage('Produto excluído.'); await loadProducts(store.id) }
+    setSaving(true); setError(''); setMessage('')
+    const { data: images, error: imagesError } = await supabase.from('produto_imagens')
+      .select('caminho_storage').eq('loja_id', store.id).eq('produto_id', product.id)
+    if (imagesError) { setError('Não foi possível verificar as fotos do produto: ' + imagesError.message); setSaving(false); return }
+    const { error: deleteError } = await supabase.from('produtos').delete()
+      .eq('id', product.id).eq('loja_id', store.id)
+    if (deleteError) {
+      setError(deleteError.message)
+    } else {
+      let warning = ''
+      const paths = (images || []).map(image => image.caminho_storage)
+      if (paths.length) {
+        const { error: storageError } = await supabase.storage.from('produtos').remove(paths)
+        if (storageError) warning = ' As referências foram removidas, mas algumas fotos podem continuar no armazenamento: ' + storageError.message
+      }
+      setMessage('Produto excluído.' + warning)
+      await loadProducts(store.id)
+    }
+    setSaving(false)
   }
 
   async function saveSettings(event: FormEvent) {
