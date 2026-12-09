@@ -190,3 +190,30 @@ create policy "imagens: leitura pública" on public.produto_imagens for select u
 -- A equipe autenticada mantém as permissões já definidas para o painel.
 revoke select on table public.lojas from anon;
 grant select (id, nome, slug, whatsapp, ativa) on table public.lojas to anon;
+
+
+-- Impede que um membro altere valores ou transfira um pedido entre lojas.
+-- O painel pode atualizar somente o status; os dados originais do pedido
+-- e os itens permanecem imutáveis após a criação.
+create or replace function public.proteger_dados_pedido()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.loja_id is distinct from old.loja_id
+     or new.cliente_id is distinct from old.cliente_id
+     or new.total is distinct from old.total
+     or new.observacoes is distinct from old.observacoes
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Os dados originais do pedido não podem ser alterados.';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists pedidos_proteger_dados_trigger on public.pedidos;
+create trigger pedidos_proteger_dados_trigger
+before update on public.pedidos
+for each row execute function public.proteger_dados_pedido();
