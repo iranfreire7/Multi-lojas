@@ -18,10 +18,11 @@ Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijouteria
 - [x] Convite seguro de novos lojistas por função Supabase Edge Function
 - [ ] Vínculo assistido de contas de lojistas já existentes
 - [x] Pedidos persistidos e histórico de status (requer executar `supabase/orders_patch.sql`)
-- [ ] Pix e QR Code
+- [x] Preferência de pagamento informada pelo cliente e enviada ao vendedor, sem processamento financeiro
+- [ ] Integração financeira (não prevista para o lançamento)
 - [ ] Testes automatizados e publicação
 
-A rota `/loja/:slug` já consulta lojas ativas, configurações, produtos e fotos no Supabase. A página inicial `/` ainda mantém a vitrine demonstrativa. O checkout público registra o pedido no banco por uma função SQL que valida a loja, os produtos, os tamanhos e recalcula os preços antes de abrir o WhatsApp. O painel do lojista exibe os pedidos e seu histórico de status.
+A rota `/loja/:slug` já consulta lojas ativas, configurações, produtos e fotos no Supabase. A página inicial `/` ainda mantém a vitrine demonstrativa. O checkout público registra o pedido no banco por uma função SQL que valida a loja, os produtos, os tamanhos e recalcula os preços antes de abrir o WhatsApp. O cliente informa apenas a preferência de pagamento (Pix, dinheiro, débito, crédito à vista, crédito em até 2 vezes ou combinar outra forma). Essa informação é encaminhada ao vendedor; a plataforma não processa, cobra nem confirma pagamentos. O painel do lojista exibe os pedidos, a forma escolhida e o histórico de status.
 
 ## Requisitos
 
