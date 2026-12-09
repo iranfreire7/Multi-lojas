@@ -57,12 +57,24 @@ export default function Admin() {
 
   async function loadAccount(userId: string, currentEmail: string) {
     setLoading(true); setError(''); setUserEmail(currentEmail)
-    const { data: profile } = await supabase.from('perfis').select('role').eq('id', userId).maybeSingle()
+    const { data: profile, error: profileError } = await supabase.from('perfis').select('role').eq('id', userId).maybeSingle()
+    if (profileError || !profile) {
+      setStore(null); setProducts([])
+      setError(profileError?.message || 'Não foi possível validar as permissões desta conta.')
+      setLoading(false); return
+    }
     const targetStore = new URLSearchParams(window.location.search).get('loja')
-    if (profile?.role === 'revendedor' && targetStore) {
+    if (profile.role === 'revendedor' && targetStore) {
       const { data: selected, error: selectedError } = await supabase.from('lojas').select('id,nome,slug,whatsapp').eq('id', targetStore).maybeSingle()
       if (selectedError || !selected) setError(selectedError?.message || 'Loja não encontrada.')
       else { setStore(selected as StoreInfo); setStoreName(selected.nome); setWhatsapp(selected.whatsapp || ''); await Promise.all([loadProducts(selected.id), loadStoreSettings(selected.id)]) }
+      setLoading(false); return
+    }
+    if (profile.role !== 'lojista') {
+      setStore(null); setProducts([])
+      setError(profile.role === 'revendedor'
+        ? 'Sua conta é de revendedor. Acesse o painel em /revendedor para administrar as lojas.'
+        : 'Esta conta não tem permissão para administrar uma loja.')
       setLoading(false); return
     }
     const { data: memberships, error: memberError } = await supabase
