@@ -117,7 +117,7 @@ create or replace function public.proteger_identidade_imagem_produto()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $$
 begin
   if new.loja_id is distinct from old.loja_id
      or new.produto_id is distinct from old.produto_id
@@ -126,7 +126,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists produto_imagens_proteger_identidade_trigger on public.produto_imagens;
 create trigger produto_imagens_proteger_identidade_trigger
