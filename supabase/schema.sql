@@ -146,8 +146,8 @@ create policy "produtos: equipe gerencia" on public.produtos for all using (publ
 create policy "imagens: leitura pública" on public.produto_imagens for select using (
   exists (
     select 1 from public.lojas l
-    join public.produtos p on p.id = produto_id and p.loja_id = loja_id
-    where l.id = loja_id and l.ativa and p.ativo
+    join public.produtos p on p.id = produto_imagens.produto_id and p.loja_id = produto_imagens.loja_id
+    where l.id = produto_imagens.loja_id and l.ativa and p.ativo
   )
   or public.is_loja_member(loja_id)
 );
