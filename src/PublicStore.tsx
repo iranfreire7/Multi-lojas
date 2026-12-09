@@ -35,7 +35,7 @@ export default function PublicStore(){
       if(!alive)return
       if(storeError||!storeData){setError('Esta loja não foi encontrada ou está temporariamente indisponível.');setLoading(false);return}
       const [configResult,productResult]=await Promise.all([
-        supabase.from('configuracoes_loja').select('*').eq('loja_id',storeData.id).maybeSingle(),
+        supabase.from('configuracoes_loja').select('loja_id,paleta,cor_primaria,titulo_hero,palavra_destaque,texto_apoio,categorias').eq('loja_id',storeData.id).maybeSingle(),
         supabase.from('produtos').select('id,nome,categoria,descricao,preco,tamanhos,selo,ativo,produto_imagens(caminho_storage,ordem)').eq('loja_id',storeData.id).eq('ativo',true).order('ordem').order('created_at',{ascending:false})
       ])
       if(!alive)return
