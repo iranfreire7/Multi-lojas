@@ -5,6 +5,7 @@ Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijouteria
 ## Estado atual
 
 - [x] Estrutura inicial React + TypeScript + Vite
+- [x] Página inicial pública com diretório de lojas ativas, busca sem acentos e acesso às vitrines
 - [x] Vitrine responsiva demonstrativa com categorias, busca sem acentos, favoritos, ordenação e sacola
 - [x] Encaminhamento do pedido para WhatsApp (número da loja será configurável na integração)
 - [x] Vitrine pública dinâmica por `/loja/:slug`, carregando loja, configurações e produtos do Supabase
@@ -22,7 +23,7 @@ Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijouteria
 - [ ] Integração financeira (não prevista para o lançamento)
 - [ ] Testes automatizados e publicação
 
-A rota `/loja/:slug` já consulta lojas ativas, configurações, produtos e fotos no Supabase. A página inicial `/` ainda mantém a vitrine demonstrativa. O checkout público registra o pedido no banco por uma função SQL que valida a loja, os produtos, os tamanhos e recalcula os preços antes de abrir o WhatsApp. O cliente informa apenas a preferência de pagamento (Pix, dinheiro, débito, crédito à vista, crédito em até 2 vezes ou combinar outra forma). Essa informação é encaminhada ao vendedor; a plataforma não processa, cobra nem confirma pagamentos. O painel do lojista exibe os pedidos, a forma escolhida e o histórico de status.
+A página inicial `/` apresenta o diretório público de lojas ativas, com busca pelo nome e acesso direto a cada vitrine. A rota `/loja/:slug` já consulta lojas ativas, configurações, produtos e fotos no Supabase. A página inicial `/` ainda mantém a vitrine demonstrativa. O checkout público registra o pedido no banco por uma função SQL que valida a loja, os produtos, os tamanhos e recalcula os preços antes de abrir o WhatsApp. O cliente informa apenas a preferência de pagamento (Pix, dinheiro, débito, crédito à vista, crédito em até 2 vezes ou combinar outra forma). Essa informação é encaminhada ao vendedor; a plataforma não processa, cobra nem confirma pagamentos. O painel do lojista exibe os pedidos, a forma escolhida e o histórico de status.
 
 ## Requisitos
 
