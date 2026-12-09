@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ClipboardList, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
-type Status = 'novo' | 'confirmado' | 'preparando' | 'pronto' | 'pago' | 'enviado' | 'entregue' | 'cancelado'
+type Status = 'novo' | 'confirmado' | 'preparando' | 'pronto' | 'enviado' | 'entregue' | 'cancelado'
 type Order = {
   id: string
   status: Status
@@ -17,7 +17,6 @@ const statuses: { value: Status; label: string }[] = [
   { value: 'confirmado', label: 'Confirmado' },
   { value: 'preparando', label: 'Em preparação' },
   { value: 'pronto', label: 'Pronto para retirada' },
-  { value: 'pago', label: 'Pago' },
   { value: 'enviado', label: 'Enviado' },
   { value: 'entregue', label: 'Entregue' },
   { value: 'cancelado', label: 'Cancelado' },
