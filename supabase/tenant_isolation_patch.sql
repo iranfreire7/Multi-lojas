@@ -110,3 +110,25 @@ drop trigger if exists produto_imagens_validar_relacao_trigger on public.produto
 create trigger produto_imagens_validar_relacao_trigger
 before insert or update on public.produto_imagens
 for each row execute function public.validar_relacao_imagem_produto();
+
+-- A equipe pode reordenar fotos, mas não pode reaproveitar uma referência
+-- para transferi-la entre lojas, produtos ou caminhos do Storage.
+create or replace function public.proteger_identidade_imagem_produto()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if new.loja_id is distinct from old.loja_id
+     or new.produto_id is distinct from old.produto_id
+     or new.caminho_storage is distinct from old.caminho_storage then
+    raise exception 'A imagem não pode ser transferida ou ter seu arquivo substituído.';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists produto_imagens_proteger_identidade_trigger on public.produto_imagens;
+create trigger produto_imagens_proteger_identidade_trigger
+before update on public.produto_imagens
+for each row execute function public.proteger_identidade_imagem_produto();
