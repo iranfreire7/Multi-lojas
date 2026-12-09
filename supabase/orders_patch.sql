@@ -105,7 +105,8 @@ begin
 
     select * into v_produto from public.produtos
     where id = (v_item->>'produto_id')::uuid
-      and loja_id = v_loja.id and ativo = true;
+      and loja_id = v_loja.id and ativo = true
+    for share;
     if not found then
       raise exception 'Um produto não está mais disponível.';
     end if;
@@ -130,7 +131,8 @@ begin
     v_quantidade := (v_item->>'quantidade')::integer;
     select * into v_produto from public.produtos
     where id = (v_item->>'produto_id')::uuid
-      and loja_id = v_loja.id and ativo = true;
+      and loja_id = v_loja.id and ativo = true
+    for share;
     v_tamanho := nullif(trim(coalesce(v_item->>'tamanho','')), '');
     insert into public.itens_pedido(pedido_id, produto_id, nome_produto, tamanho, quantidade, preco_unitario)
     values (v_pedido_id, v_produto.id, v_produto.nome, v_tamanho, v_quantidade, v_produto.preco);
