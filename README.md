@@ -57,7 +57,7 @@ VITE_SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICA
    - `supabase/schema.sql`
    - `supabase/security_patch.sql`
    - `supabase/storage_patch.sql`
-   - `supabase/orders_patch.sql`
+   - `supabase/orders_patch.sql` (remove inserção direta de pedidos/itens e deixa a criação pública somente pela função validada)
 5. Reinicie o servidor de desenvolvimento depois de alterar as variáveis de ambiente.
 
 A aplicação no navegador utiliza somente a chave pública e depende das políticas RLS para proteger os dados. Nunca coloque a chave `service_role` em `.env.local`, no código do frontend ou em qualquer arquivo público do repositório.
