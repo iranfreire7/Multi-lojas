@@ -139,6 +139,7 @@ export default function Admin() {
       : await supabase.from('produtos').insert({ ...payload, ordem: products.length }).select('id').single()
     if (result.error) setError(result.error.message)
     else {
+      let imageFailure = ''
       const productId = editing || result.data?.id
       if (productId && imageFiles.length) {
         const selected = imageFiles.slice(0, 3)
@@ -148,18 +149,19 @@ export default function Admin() {
           const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
           const path = `${store.id}/${productId}/${crypto.randomUUID()}.${extension}`
           const { error: uploadError } = await supabase.storage.from('produtos').upload(path, file, { upsert: false, contentType: file.type })
-          if (uploadError) { setError(`Produto salvo, mas uma imagem não foi enviada: ${uploadError.message}`); break }
+          if (uploadError) { imageFailure = `Produto salvo, mas uma imagem não foi enviada: ${uploadError.message}`; setError(imageFailure); break }
           uploaded.push({ loja_id: store.id, produto_id: productId, caminho_storage: path, ordem: (editing ? existingImages.length : 0) + index })
         }
         if (uploaded.length) {
           const { error: imageError } = await supabase.from('produto_imagens').insert(uploaded)
           if (imageError) {
             await supabase.storage.from('produtos').remove(uploaded.map(image => image.caminho_storage))
-            setError(`Produto salvo, mas não foi possível registrar as imagens: ${imageError.message}. Os arquivos enviados foram limpos do armazenamento.`)
+            imageFailure = `Produto salvo, mas não foi possível registrar as imagens: ${imageError.message}. Os arquivos enviados foram limpos do armazenamento.`
+            setError(imageFailure)
           }
         }
       }
-      if (!error) setMessage(editing ? 'Produto atualizado.' : 'Produto cadastrado.')
+      if (!imageFailure) setMessage(editing ? 'Produto atualizado.' : 'Produto cadastrado.')
       setDraft(emptyDraft); setEditing(null); setImageFiles([]); setExistingImages([]); await loadProducts(store.id)
     }
     setSaving(false)
