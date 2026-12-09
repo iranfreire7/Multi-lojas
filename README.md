@@ -85,7 +85,7 @@ A função valida a sessão e o papel de revendedor antes de convidar. O fluxo d
 
 ## Pedidos pelo WhatsApp
 
-O cliente monta a sacola e envia o pedido pelo WhatsApp da loja. Os detalhes do pedido e a forma de pagamento são negociados diretamente entre cliente e vendedor na conversa. O aplicativo não apresenta opções de pagamento nem processa transações.
+O cliente monta a sacola e envia o pedido pelo WhatsApp da loja. Os detalhes do pedido e a forma de pagamento são negociados diretamente entre cliente e vendedor na conversa. O aplicativo não apresenta opções de pagamento, não armazena dados de pagamento e não processa transações.
 
 ## Decisões do produto
 
