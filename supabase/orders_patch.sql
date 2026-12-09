@@ -149,3 +149,6 @@ revoke all on function public.criar_pedido_publico(text, jsonb, text, text) from
 grant execute on function public.criar_pedido_publico(text, jsonb, text, text) to anon, authenticated;
 
 -- A criação pública ocorre exclusivamente pela função acima, que recalcula os preços.
+-- Bloqueia INSERT direto pela API REST (anon/authenticated); a função SECURITY DEFINER continua autorizada.
+revoke insert on table public.pedidos from public, anon, authenticated;
+revoke insert on table public.itens_pedido from public, anon, authenticated;
