@@ -1,29 +1,26 @@
 # Multi-lojas
 
-Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijouteria. O projeto começa com acesso gratuito para todas as lojas; não há cobrança, comissão ou bloqueio de recursos pagos nesta primeira versão.
+Plataforma de vitrines digitais para lojistas de roupas, perfumaria e bijuteria. O lançamento começa gratuito para todas as lojas e clientes: sem planos, mensalidades, comissões, anúncios ou recursos bloqueados.
 
 ## Estado atual
 
-- [x] Estrutura inicial React + TypeScript + Vite
-- [x] Página inicial pública com diretório de lojas ativas, busca sem acentos e acesso às vitrines
-- [x] Vitrine responsiva demonstrativa com categorias, busca sem acentos, favoritos, ordenação e sacola
-- [x] Encaminhamento do pedido para WhatsApp (número da loja será configurável na integração)
-- [x] Vitrine pública dinâmica por `/loja/:slug`, carregando loja, configurações e produtos do Supabase
-- [x] Registro de pedidos no checkout público por função SQL segura, com preços recalculados no banco
-- [x] Painel do lojista para listar pedidos, consultar itens e histórico, e atualizar status
-- [ ] Autenticação de clientes
-- [x] Personalização da vitrine pelo painel do lojista: título, destaque, texto, categorias e cor principal
-- [x] Painel do lojista e cadastro/edição/ocultação de produtos
-- [x] Envio de até três fotos por produto e exibição na vitrine pública
-- [x] Primeira versão do painel do revendedor (criar/listar/suspender/reativar lojas)
-- [x] Convite seguro de novos lojistas por função Supabase Edge Function
-- [ ] Vínculo assistido de contas de lojistas já existentes
-- [x] Pedidos persistidos e histórico de status (requer executar `supabase/orders_patch.sql`)
-- [x] Preferência de pagamento informada pelo cliente e enviada ao vendedor, sem processamento financeiro
-- [ ] Integração financeira (não prevista para o lançamento)
-- [ ] Testes automatizados e publicação
+- [x] Estrutura React + TypeScript + Vite
+- [x] Página inicial pública em `/` com diretório de lojas ativas, busca sem acentos e acesso às vitrines
+- [x] Vitrine pública dinâmica em `/loja/:slug`, com consulta de loja, configurações, produtos e fotos
+- [x] Busca, categorias, favoritos locais, ordenação e sacola
+- [x] Checkout como visitante com encaminhamento do pedido para WhatsApp
+- [x] Registro de pedidos por função SQL segura, com validação e recálculo de preços no banco
+- [x] Preferência de pagamento enviada ao vendedor (Pix, dinheiro, débito, crédito à vista, crédito em até 2 vezes ou combinar outra forma); sem processamento financeiro
+- [x] Painel do lojista para produtos, personalização da vitrine e gestão de pedidos
+- [x] Painel do revendedor para criar, listar, suspender e reativar lojas
+- [x] Convite de novos lojistas por Supabase Edge Function
+- [x] Patches SQL para segurança, armazenamento de fotos e histórico de pedidos
+- [ ] Conectar o projeto a uma instância Supabase real e executar os scripts SQL
+- [ ] Implantar e testar a Edge Function de convites no Supabase real
+- [ ] Testar os fluxos completos com contas e lojas reais
+- [ ] Publicação da aplicação
 
-A página inicial `/` apresenta o diretório público de lojas ativas, com busca pelo nome e acesso direto a cada vitrine. A rota `/loja/:slug` já consulta lojas ativas, configurações, produtos e fotos no Supabase. A página inicial `/` ainda mantém a vitrine demonstrativa. O checkout público registra o pedido no banco por uma função SQL que valida a loja, os produtos, os tamanhos e recalcula os preços antes de abrir o WhatsApp. O cliente informa apenas a preferência de pagamento (Pix, dinheiro, débito, crédito à vista, crédito em até 2 vezes ou combinar outra forma). Essa informação é encaminhada ao vendedor; a plataforma não processa, cobra nem confirma pagamentos. O painel do lojista exibe os pedidos, a forma escolhida e o histórico de status.
+A página inicial já usa o diretório público de lojas ativas. A vitrine pública consulta dados do Supabase. Para que essas páginas exibam lojas e produtos reais, ainda é necessário configurar as credenciais do projeto Supabase e executar os scripts SQL.
 
 ## Requisitos
 
@@ -34,8 +31,11 @@ A página inicial `/` apresenta o diretório público de lojas ativas, com busca
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
+
+No Windows, copie manualmente `.env.example` para `.env.local` se o comando `cp` não estiver disponível.
 
 Para validar a compilação:
 
@@ -43,43 +43,72 @@ Para validar a compilação:
 npm run build
 ```
 
-## Supabase
+## Configuração do Supabase
 
-Crie um projeto Supabase e configure as variáveis copiando `.env.example` para `.env.local`. O SQL inicial de tabelas e políticas está em `supabase/schema.sql`; execute também `supabase/security_patch.sql`, `supabase/storage_patch.sql` e `supabase/orders_patch.sql` para habilitar fotos e pedidos. Nunca coloque a chave service_role no navegador; a aplicação cliente usa somente a chave anon/public com RLS habilitado.
+1. Crie um projeto no Supabase.
+2. No painel do projeto, abra as configurações de API e copie a URL do projeto e a chave pública (anon/publishable).
+3. Preencha `.env.local` com os valores:
 
-## Convites de lojistas (Supabase)
+```env
+VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+VITE_SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICA
+```
 
-A função `supabase/functions/convidar-lojista/index.ts` envia convites usando a API administrativa do Supabase. A chave `service_role` é usada somente no ambiente seguro da Edge Function e nunca deve ser adicionada a `.env.local` do frontend.
+4. No SQL Editor do Supabase, execute nesta ordem:
+   - `supabase/schema.sql`
+   - `supabase/security_patch.sql`
+   - `supabase/storage_patch.sql`
+   - `supabase/orders_patch.sql`
+5. Reinicie o servidor de desenvolvimento depois de alterar as variáveis de ambiente.
 
-Para habilitar o convite:
+A aplicação no navegador utiliza somente a chave pública e depende das políticas RLS para proteger os dados. Nunca coloque a chave `service_role` em `.env.local`, no código do frontend ou em qualquer arquivo público do repositório.
 
-1. Execute `supabase/schema.sql`, depois `supabase/security_patch.sql` e `supabase/storage_patch.sql` no SQL Editor do projeto Supabase.
-2. Execute `supabase/orders_patch.sql` depois do schema e dos patches de segurança. Ele habilita a função segura de criação de pedidos e o histórico de status.
-3. O patch de armazenamento cria o bucket público `produtos` (máximo de 5 MB por arquivo) e restringe envio/alteração/exclusão à equipe da loja correspondente. As imagens públicas podem ser lidas pela vitrine.
-4. Implante a função: `supabase functions deploy convidar-lojista`.
-5. Configure o endereço de retorno do convite em `INVITE_REDIRECT_URL` (URL HTTPS da rota `/definir-senha` da aplicação). Opcionalmente, defina `APP_ORIGIN` com a origem HTTPS da aplicação para restringir CORS.
-6. Confirme em Authentication > URL Configuration que o endereço de retorno está permitido.
-7. Promova a conta proprietária para `revendedor` no SQL Editor, uma única vez, usando o UUID correto da conta: `update public.perfis set role = 'revendedor' where id = 'UUID_DA_CONTA';`.
-8. No painel `/revendedor`, crie a loja e informe o e-mail do lojista no campo da própria loja. O e-mail precisa ainda não ter uma conta no projeto; o vínculo de contas existentes será tratado separadamente.
+## Convites de lojistas
 
-A função valida a sessão e o papel `revendedor` antes de convidar, prepara o perfil `lojista` e vincula o usuário à loja. Nunca compartilhe nem publique a chave `service_role`.
+A função `supabase/functions/convidar-lojista/index.ts` usa a API administrativa do Supabase e deve ser executada somente no ambiente seguro de Edge Functions.
+
+1. Instale e autentique a CLI do Supabase.
+2. Vincule o diretório ao projeto Supabase correto.
+3. Configure os segredos da função no projeto, incluindo a chave `service_role`, `INVITE_REDIRECT_URL` (URL HTTPS da rota `/definir-senha`) e, se necessário, `APP_ORIGIN`.
+4. Implante com `supabase functions deploy convidar-lojista`.
+5. Em Authentication > URL Configuration, permita o endereço de retorno utilizado no convite.
+6. Promova a conta proprietária para o papel `revendedor` no SQL Editor, usando o UUID correto da conta:
+
+```sql
+update public.perfis
+set role = 'revendedor'
+where id = 'UUID_DA_CONTA';
+```
+
+7. Acesse `/revendedor` para administrar as lojas e convidar lojistas.
+
+A função valida a sessão e o papel de revendedor antes de convidar. O fluxo de convite ainda precisa ser testado em um projeto Supabase real. Contas de lojistas já existentes exigem vínculo assistido; o convite atual é destinado a novos usuários.
+
+## Pedidos e pagamento
+
+O checkout permite que o cliente informe ao vendedor como pretende pagar. Essa escolha é apenas uma informação anexada ao pedido e encaminhada pelo WhatsApp. O pagamento é combinado diretamente com o vendedor na entrega ou retirada.
+
+A plataforma não recebe nem processa pagamentos, não gera QR Code Pix, não coleta dados de cartão e não confirma pagamentos automaticamente.
 
 ## Decisões do produto
 
-- Lançamento gratuito para lojistas e clientes.
-- Cada loja terá sua própria URL pública.
-- Lojistas só podem acessar dados da própria loja.
-- Checkout pode ser feito como visitante.
-- Dados de cartão nunca serão coletados ou armazenados pela plataforma.
-- Pix estático será gerado localmente; a confirmação será manual nesta fase.
+- Acesso gratuito para lojistas e clientes no lançamento.
+- Cada loja tem sua própria URL pública.
+- Lojistas só podem administrar dados da própria loja.
+- Clientes navegam e fazem pedidos sem criar conta.
+- O painel de revendedor oferece administração e suporte às lojas.
+- A arquitetura poderá receber monetização futuramente, mas nenhum plano ou cobrança fica ativo nesta versão.
 
 ## Próximas etapas
 
-1. Concluir schema Supabase, isolamento multi-tenant e autenticação.
-2. Completar o painel do lojista: gestão de pedidos e prévia avançada da loja.
-3. Construir painel do revendedor: criar, ativar, suspender e prestar suporte às lojas.
-4. Implementar checkout completo, Pix/CRC16 e testes.
-5. Configurar PWA, publicação e documentação de implantação.
+1. Conectar o Supabase real, executar os scripts e validar as políticas de acesso.
+2. Testar cadastro, convite, definição de senha e permissões de lojista/revendedor.
+3. Testar o ciclo completo de produtos, sacola, pedido, WhatsApp e atualização de status.
+4. Preparar publicação e domínio da plataforma.
+
+## Compilação contínua
+
+O GitHub Actions executa instalação de dependências e compilação a cada atualização da branch `main`. Uma compilação aprovada não substitui testes funcionais nem confirma que o Supabase esteja conectado.
 
 ## Licença
 
