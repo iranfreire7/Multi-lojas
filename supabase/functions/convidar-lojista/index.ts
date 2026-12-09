@@ -29,18 +29,25 @@ Deno.serve(async (req) => {
     .from('perfis').select('role').eq('id', user.id).maybeSingle()
   if (profileError || profile?.role !== 'revendedor') return respond({ error: 'Apenas o revendedor pode convidar lojistas.' }, 403)
 
-  let payload: { email?: string; loja_id?: string }
+  let payload: unknown
   try { payload = await req.json() } catch { return respond({ error: 'Dados inválidos.' }, 400) }
-  const email = String(payload.email ?? '').trim().toLowerCase()
-  const lojaId = String(payload.loja_id ?? '')
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return respond({ error: 'Informe os dados do convite.' }, 400)
+  }
+
+  const body = payload as { email?: unknown; loja_id?: unknown }
+  const email = String(body.email ?? '').trim().toLowerCase()
+  const lojaId = String(body.loja_id ?? '')
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !uuidPattern.test(lojaId)) {
     return respond({ error: 'Informe um e-mail válido e uma loja válida.' }, 400)
   }
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
-  const { data: store, error: storeError } = await admin.from('lojas').select('id,nome').eq('id', lojaId).maybeSingle()
+  const { data: store, error: storeError } = await admin.from('lojas')
+    .select('id,nome,ativa').eq('id', lojaId).maybeSingle()
   if (storeError || !store) return respond({ error: 'Loja não encontrada.' }, 404)
+  if (!store.ativa) return respond({ error: 'Não é possível convidar um lojista para uma loja suspensa. Reative a loja primeiro.' }, 409)
 
   // Percorre todas as páginas: listUsers retorna no máximo a página solicitada.
   let existing: { id: string; email?: string } | undefined
