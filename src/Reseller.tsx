@@ -44,7 +44,7 @@ export default function Reseller() {
     event.preventDefault();const finalSlug=slugify(slug||name)
     if(!name.trim()||!finalSlug){setError('Informe um nome válido para a loja.');return}
     setSaving(true);setError('');setMessage('')
-    const {data:shop,error:insertError}=await supabase.from('lojas').insert({nome:name.trim(),slug:finalSlug,criada_por:(await supabase.auth.getUser()).data.user?.id}).select('id,nome,slug,email_contato,ativa,created_at').single()
+    const {data:shop,error:insertError}=await supabase.from('lojas').insert({nome:name.trim(),slug:finalSlug,criada_por:(await supabase.auth.getUser()).data.user?.id}).select('id,nome,slug,ativa,created_at').single()
     if(insertError){setError(insertError.message);setSaving(false);return}
     const {error:configError}=await supabase.from('configuracoes_loja').insert({loja_id:shop.id})
     if(configError){setError('Loja criada, mas não foi possível criar suas configurações: '+configError.message)}
