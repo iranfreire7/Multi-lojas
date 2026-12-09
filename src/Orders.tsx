@@ -82,7 +82,7 @@ export default function Orders({ storeId }: { storeId: string }) {
             </div>
           </div>
           {isOpen && <div className="admin-order-details">
-            <div><b>Forma de pagamento</b><span>{({ combinar: 'Combinar com a loja', pix: 'Pix', debito: 'Débito', credito: 'Crédito à vista', credito_2x: 'Crédito em 2x' } as Record<string, string>)[order.metodo_pagamento] || order.metodo_pagamento}</span></div>
+            <div><b>Forma de pagamento</b><span>{({ combinar: 'Combinar com a loja', pix: 'Pix', dinheiro: 'Dinheiro', cartao_debito: 'Cartão de débito', cartao_credito: 'Cartão de crédito à vista', cartao_credito_2x: 'Cartão de crédito em até 2 vezes', outro: 'Outra forma — combinar com vendedor', debito: 'Débito', credito: 'Crédito à vista', credito_2x: 'Crédito em 2x' } as Record<string, string>)[order.metodo_pagamento] || order.metodo_pagamento}</span></div>
             {order.observacoes && <div><b>Observações</b><span>{order.observacoes}</span></div>}
             <b>Itens do pedido</b>
             {(order.itens_pedido || []).map(item => <div className="admin-order-item" key={item.id}><span>{item.quantidade}× {item.nome_produto}{item.tamanho ? ' · '+item.tamanho : ''}</span><b>{money(Number(item.preco_unitario) * item.quantidade)}</b></div>)}
