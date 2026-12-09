@@ -166,3 +166,21 @@ alter table public.pedidos drop column if exists metodo_pagamento;
 revoke select on table public.configuracoes_loja from anon, authenticated;
 grant select (loja_id, paleta, cor_primaria, titulo_hero, palavra_destaque, texto_apoio, categorias)
   on table public.configuracoes_loja to anon, authenticated;
+
+
+-- Não expõe produtos/fotos de lojas suspensas nem produtos ocultos.
+drop policy if exists "produtos: leitura pública ativos" on public.produtos;
+create policy "produtos: leitura pública ativos" on public.produtos for select using (
+  public.is_loja_member(loja_id)
+  or (ativo and exists (select 1 from public.lojas l where l.id = loja_id and l.ativa))
+);
+
+drop policy if exists "imagens: leitura pública" on public.produto_imagens;
+create policy "imagens: leitura pública" on public.produto_imagens for select using (
+  exists (
+    select 1 from public.lojas l
+    join public.produtos p on p.id = produto_id and p.loja_id = loja_id
+    where l.id = loja_id and l.ativa and p.ativo
+  )
+  or public.is_loja_member(loja_id)
+);
