@@ -33,7 +33,8 @@ Deno.serve(async (req) => {
   try { payload = await req.json() } catch { return respond({ error: 'Dados inválidos.' }, 400) }
   const email = String(payload.email ?? '').trim().toLowerCase()
   const lojaId = String(payload.loja_id ?? '')
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[0-9a-f-]{36}$/i.test(lojaId)) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !uuidPattern.test(lojaId)) {
     return respond({ error: 'Informe um e-mail válido e uma loja válida.' }, 400)
   }
 
@@ -41,27 +42,56 @@ Deno.serve(async (req) => {
   const { data: store, error: storeError } = await admin.from('lojas').select('id,nome').eq('id', lojaId).maybeSingle()
   if (storeError || !store) return respond({ error: 'Loja não encontrada.' }, 404)
 
-  const { data: users, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
-  if (usersError) return respond({ error: 'Não foi possível verificar a conta do e-mail informado.' }, 500)
-  const existing = users.users.find((item) => item.email?.toLowerCase() === email)
+  // Percorre todas as páginas: listUsers retorna no máximo a página solicitada.
+  let existing: { id: string; email?: string } | undefined
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
+    if (error) return respond({ error: 'Não foi possível verificar a conta do e-mail informado.' }, 500)
+    existing = data.users.find((item) => item.email?.toLowerCase() === email)
+    if (existing || data.users.length < 1000) break
+  }
+
   if (existing) {
-    const { data: member } = await admin.from('membros_loja').select('usuario_id').eq('loja_id', lojaId).eq('usuario_id', existing.id).maybeSingle()
+    const { data: member, error: memberLookupError } = await admin.from('membros_loja')
+      .select('usuario_id').eq('loja_id', lojaId).eq('usuario_id', existing.id).maybeSingle()
+    if (memberLookupError) return respond({ error: 'Não foi possível verificar o vínculo deste usuário.' }, 500)
     if (member) return respond({ error: 'Este usuário já está vinculado a esta loja.' }, 409)
     return respond({ error: 'Este e-mail já possui uma conta. O vínculo de contas existentes será feito em uma etapa separada; use um e-mail ainda não cadastrado.' }, 409)
   }
 
   const redirectTo = Deno.env.get('INVITE_REDIRECT_URL')
   const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-    redirectTo,
+    ...(redirectTo ? { redirectTo } : {}),
     data: { nome: '', loja_nome: store.nome },
   })
   if (inviteError || !invitation.user) return respond({ error: inviteError?.message ?? 'Não foi possível enviar o convite.' }, 400)
 
   const userId = invitation.user.id
-  const { error: roleError } = await admin.from('perfis').upsert({ id: userId, nome: '', role: 'lojista' }, { onConflict: 'id' })
-  if (roleError) return respond({ error: 'Convite enviado, mas houve falha ao preparar o perfil. Contate o suporte.' }, 500)
+  const rollbackInvitedUser = async () => {
+    const { error } = await admin.auth.admin.deleteUser(userId)
+    return !error
+  }
+
+  const { error: roleError } = await admin.from('perfis')
+    .upsert({ id: userId, nome: '', role: 'lojista' }, { onConflict: 'id' })
+  if (roleError) {
+    const rolledBack = await rollbackInvitedUser()
+    return respond({
+      error: rolledBack
+        ? 'Não foi possível preparar o perfil. O convite foi cancelado; tente novamente.'
+        : 'Falha ao preparar o perfil e ao cancelar o convite. Contate o suporte para concluir a limpeza.',
+    }, 500)
+  }
+
   const { error: memberError } = await admin.from('membros_loja').insert({ loja_id: lojaId, usuario_id: userId })
-  if (memberError) return respond({ error: 'Convite enviado, mas houve falha ao vincular a loja. Contate o suporte.' }, 500)
+  if (memberError) {
+    const rolledBack = await rollbackInvitedUser()
+    return respond({
+      error: rolledBack
+        ? 'Não foi possível vincular a loja. O convite foi cancelado; tente novamente.'
+        : 'Falha ao vincular a loja e ao cancelar o convite. Contate o suporte para concluir a limpeza.',
+    }, 500)
+  }
 
   return respond({ ok: true, message: `Convite enviado para ${email} para administrar ${store.nome}.` })
 })
