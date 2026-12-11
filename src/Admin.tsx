@@ -161,7 +161,16 @@ export default function Admin() {
           const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
           const path = `${store.id}/${productId}/${crypto.randomUUID()}.${extension}`
           const { error: uploadError } = await supabase.storage.from('produtos').upload(path, file, { upsert: false, contentType: file.type })
-          if (uploadError) { imageFailure = `Produto salvo, mas uma imagem não foi enviada: ${uploadError.message}`; setError(imageFailure); break }
+          if (uploadError) {
+            let cleanupWarning = ''
+            if (uploaded.length) {
+              const { error: cleanupError } = await supabase.storage.from('produtos').remove(uploaded.map(image => image.caminho_storage))
+              if (cleanupError) cleanupWarning = ` Não foi possível limpar todos os arquivos temporários: ${cleanupError.message}`
+            }
+            imageFailure = `Produto salvo, mas uma imagem não foi enviada: ${uploadError.message}.${cleanupWarning}`
+            setError(imageFailure)
+            break
+          }
           uploaded.push({ loja_id: store.id, produto_id: productId, caminho_storage: path, ordem: (editing ? existingImages.length : 0) + index })
         }
         if (uploaded.length) {
@@ -173,8 +182,14 @@ export default function Admin() {
           }
         }
       }
-      if (!imageFailure) setMessage(editing ? 'Produto atualizado.' : 'Produto cadastrado.')
-      setDraft(emptyDraft); setEditing(null); setImageFiles([]); setExistingImages([]); await loadProducts(store.id)
+      if (!imageFailure) {
+        setMessage(editing ? 'Produto atualizado.' : 'Produto cadastrado.')
+        setDraft(emptyDraft); setEditing(null); setImageFiles([]); setExistingImages([])
+      } else if (productId) {
+        // Mantém os dados e as fotos selecionadas para permitir nova tentativa sem duplicar o produto.
+        setEditing(productId)
+      }
+      await loadProducts(store.id)
     }
     setSaving(false)
   }
